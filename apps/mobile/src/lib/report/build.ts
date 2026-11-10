@@ -5,7 +5,8 @@ import type { TranslationKey } from '@/i18n';
 import { BOURGEON, bourgeonPath } from '../../components/ui/bourgeon-path';
 import { CONTENT_WIDTH, esc, HEADER_GAP, lineCount, PAGE, paginate, renderBlock, table, type Block, type Column, type RenderContext, type Row } from './layout';
 import { activityPart, bloodPressurePart, carbsPart, cravingsPart, foodsPart, hydrationPart, mealsPart, mean, meanTarget, moodPart, notesPart, nutritionPart, sleepPart, weightPart, withinTarget, type PartContext } from './parts';
-import { formatters, kpis, noteBlock, type Copy, type Kpi } from './pieces';
+import { referencesFor } from '../references';
+import { formatters, kpis, noteBlock, sectionHead, subHead, type Copy, type Kpi } from './pieces';
 import { REPORT_SECTIONS, type ReportSection } from './sections';
 import { REPORT_CSS } from './styles';
 
@@ -162,8 +163,9 @@ function coverBlocks(c: PartContext, chosen: readonly ReportSection[]): Block[] 
   const about = copy.t(carbsPerMeal(plan) !== null || chosen.includes('carbs') ? 'report.pdf.aboutBodySugar' : 'report.pdf.aboutBody');
   blocks.push({ ...noteBlock(f.t('report.pdf.about'), f.text(about), about), gapBefore: 18 });
 
-  // Contents, with the page each part starts on.
-  const titles = chosen.map((section) => ({ section, title: f.t(`report.section.${section}` as TranslationKey) }));
+  // Contents, with the page each part starts on, the sources last; none for the synthesis alone.
+  const parts = chosen.map((section) => ({ section: section as string, title: f.t(`report.section.${section}` as TranslationKey) }));
+  const titles = parts.length ? [...parts, { section: SOURCES, title: f.t('report.pdf.sources.title') }] : [];
   if (titles.length) {
     const rows = Math.ceil(titles.length / 2);
     blocks.push({
@@ -172,6 +174,30 @@ function coverBlocks(c: PartContext, chosen: readonly ReportSection[]): Block[] 
       html: (ctx: RenderContext) =>
         `<div class="sub" style="height:22px">${f.t('report.pdf.contents')}</div><div class="toc" style="grid-template-rows:repeat(${rows},21px)">${titles.map((x) => `<div><span>${x.title}</span><span>${ctx.pageOf(x.section) ?? ''}</span></div>`).join('')}</div>`,
     });
+  }
+  return blocks;
+}
+
+const SOURCES = 'sources';
+
+/**
+ * Where the report's targets and thresholds come from, with their links
+ * (src/lib/references.ts, the same list as the app's « Sources » screen).
+ */
+function sourcesBlocks({ f, copy, calories }: PartContext): Block[] {
+  const blocks: Block[] = [sectionHead(SOURCES, f.t('report.pdf.sources.title'), f.t('report.pdf.sources.sub'))];
+  for (const topic of referencesFor(!calories)) {
+    blocks.push({ ...subHead(f.text(topic.title[copy.locale])), gapBefore: 12 });
+    for (const item of topic.items) {
+      const claim = item.claim[copy.locale];
+      const cite = `${item.source[copy.locale]} · ${item.url}`;
+      const claimLines = lineCount(claim, CONTENT_WIDTH, 11);
+      const citeLines = lineCount(cite, CONTENT_WIDTH, 9.5);
+      blocks.push({
+        height: claimLines * 15 + citeLines * 13 + 6,
+        html: `<div class="ref"><div class="c">${f.text(claim)}</div><div class="s">${f.text(item.source[copy.locale])} · <a href="${esc(item.url)}">${esc(item.url)}</a></div></div>`,
+      });
+    }
   }
   return blocks;
 }
@@ -204,7 +230,7 @@ export function buildReport(data: ReportData, options: ReportOptions, copy: Copy
 
   // Parts with nothing to show this period print nothing, and leave the contents.
   const parts = REPORT_SECTIONS.filter((section) => ticked.has(section)).map((section) => ({ section, blocks: PARTS[section](context) })).filter((p) => p.blocks.length);
-  const blocks = [...coverBlocks(context, parts.map((p) => p.section)), ...parts.flatMap((p) => p.blocks)];
+  const blocks = [...coverBlocks(context, parts.map((p) => p.section)), ...parts.flatMap((p) => p.blocks), ...sourcesBlocks(context)];
   const pages = paginate(blocks);
 
   const firstPage = new Map<string, number>();

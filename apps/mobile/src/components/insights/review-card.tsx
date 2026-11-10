@@ -7,6 +7,7 @@ import { ActivityIndicator, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { Card, Pressy, Row, Skeleton, Txt } from '@/components/ui';
+import { ReferencesLink } from '@/components/ui/references-link';
 import { InlineProse } from '@/components/ui/prose';
 import { useI18n } from '@/i18n';
 import { ApiError } from '@/lib/api';
@@ -116,6 +117,7 @@ export function ReviewCard({ today, hideCalories }: { today: string; hideCalorie
           <Txt variant="label">{t('review.askCoach')}</Txt>
           <ChevronRight size={16} color={colors.text2} />
         </Pressy>
+        <ReferencesLink />
         {write.error ? (
           <Txt variant="caption" tone="warning">
             {errorMessage(write.error, t('common.error'), t('common.offline'))}

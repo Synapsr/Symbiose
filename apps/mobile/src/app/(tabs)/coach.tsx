@@ -1,7 +1,7 @@
 import { localTime, MIN_REVIEW_DAYS, toLocalDate, toLocalDateTime, type CoachMessage } from '@symbiose/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { ArrowUp, ChevronRight, Ellipsis, Settings2, Sparkles, Sun, Trash2 } from 'lucide-react-native';
+import { ArrowUp, BookOpen, ChevronRight, Ellipsis, Settings2, Sparkles, Sun, Trash2 } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, FlatList, Platform, Pressable, TextInput, View, type TextInputInstance } from 'react-native';
 import Animated, { FadeIn, FadeInUp, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
@@ -11,6 +11,7 @@ import { MealActionCard } from '@/components/coach/meal-action-card';
 import { Button, Chip, IconButton, Pressy, Row, Txt, webInput, webSingleRow } from '@/components/ui';
 import { Logo } from '@/components/ui/logo';
 import { MicButton } from '@/components/ui/mic-button';
+import { ReferencesLink } from '@/components/ui/references-link';
 import { InlineProse, Prose } from '@/components/ui/prose';
 import { useI18n, type TranslationKey } from '@/i18n';
 import { useDictation } from '@/lib/dictation';
@@ -169,6 +170,14 @@ export default function Coach() {
                 router.push('/coach-settings');
               }}
             />
+            <MenuItem
+              icon={<BookOpen size={18} color={colors.text} />}
+              label={t('references.title')}
+              onPress={() => {
+                setMenu(false);
+                router.push('/references');
+              }}
+            />
             {history.length ? <MenuItem icon={<Trash2 size={18} color={colors.danger} />} label={t('coach.clear')} danger onPress={confirmClear} /> : null}
           </Animated.View>
         </>
@@ -181,6 +190,8 @@ export default function Coach() {
             <Txt tone="secondary" style={{ textAlign: 'center', maxWidth: 300 }}>
               {t('coach.intro')}
             </Txt>
+            {/* What its advice rests on, before the first question. */}
+            <ReferencesLink label={t('references.coachLink')} center />
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Space.sm, justifyContent: 'center' }}>
             {SUGGESTIONS.map((key) => (
@@ -197,6 +208,8 @@ export default function Coach() {
           keyboardDismissMode={Platform.OS === 'android' ? 'on-drag' : 'interactive'}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ padding: Space.lg, gap: Space.md }}
+          // Inverted: the footer sits above the first message, where the conversation starts.
+          ListFooterComponent={<ReferencesLink label={t('references.coachLink')} center style={{ marginBottom: Space.sm }} />}
           ListHeaderComponent={
             error ? (
               <Txt variant="caption" tone="warning">

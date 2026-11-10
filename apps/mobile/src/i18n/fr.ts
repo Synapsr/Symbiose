@@ -1343,6 +1343,20 @@ export const fr = {
   'report.pdf.type.lunch': 'Déjeuner',
   'report.pdf.type.dinner': 'Dîner',
   'report.pdf.type.snack': 'En-cas',
+
+  // Sources des repères santé (App Review 1.4.1)
+  'references.title': 'Sources',
+  'references.heading': 'D’où viennent les repères',
+  'references.intro': 'Les limites, objectifs et seuils de Symbiose viennent de recommandations officielles et d’études publiées, listées ici avec leur lien. Le coach, les retours sur tes repas et les bilans s’appuient sur ces repères et sur ton plan.',
+  'references.source': 'Source :',
+  'references.notMedicalTitle': 'Pas un avis médical',
+  'references.notMedical': 'Symbiose t’aide à suivre ton alimentation et tes habitudes. Il ne pose pas de diagnostic et ne remplace pas un professionnel de santé : pour une maladie, un traitement, une grossesse ou un symptôme qui t’inquiète, parles-en à ton médecin ou à un diététicien.',
+  'references.link': 'Sources des repères',
+  'references.planLink': 'D’où viennent ces repères ?',
+  'references.coachLink': 'Sur quoi s’appuient mes conseils',
+  'references.meHint': 'OMS, EFSA, Anses… d’où viennent tes repères',
+  'report.pdf.sources.title': 'Sources',
+  'report.pdf.sources.sub': 'D’où viennent les repères et les seuils de ce rapport.',
 } as const;
 
 export type TranslationKey = keyof typeof fr;

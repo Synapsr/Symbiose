@@ -119,6 +119,8 @@ function App({ signedIn, onboarded, locale }: { signedIn: boolean; onboarded: bo
           <Stack.Screen name="scan-server" options={{ presentation: 'modal' }} />
           {/* Development builds: symbiose://dev-check runs the API on this phone and shows each check. */}
           <Stack.Screen name="dev-check" />
+          {/* « Sources »: where the health figures come from, from anywhere, the onboarding's plan included. */}
+          <Stack.Screen name="references" options={{ presentation: 'modal' }} />
 
           {/* Choosing the AI: from the onboarding and from Me. */}
           <Stack.Protected guard={signedIn} redirectTo="/welcome">

@@ -1243,7 +1243,7 @@ Parameters:
 
 Blood sugar: when their words mention prediabetes, diabetes, blood sugar or glycaemia (« prédiabétique », « glycémie », « insulinorésistance », « diabète de type 2 », HbA1c…), build a blood-sugar plan:
 - tag "blood_sugar"; \`focus\`: carbs first, then fiber and sugar (total sugars). Put addedSugar in it only if they also want less sugar, kcal only if weight is a goal.
-- \`carbsPerMeal\`: a guide for the carbs of one meal, in g. 45 by default, the low end of the 45–60 g per meal often used to start carb counting (CDC); up to 60 for a tall, active man, 30–40 for a small, sedentary person. Null for every other goal.
+- \`carbsPerMeal\`: a guide for the carbs of one meal, in g. 45 by default, the low end of the 45–60 g per meal often used to start carb counting (HealthLink BC, Diabetes: Counting Carbs); up to 60 for a tall, active man, 30–40 for a small, sedentary person. Null for every other goal.
 - \`rules\`: fiber min 30 g (ANSES; fibre slows how fast sugar reaches the blood). A sugar (total sugars) max, around the 90 g reference intake or lower, only when they mention juice, smoothies or sweet foods; addedSugar max 25 g when sugar is a habit they mention. No carbs rule unless they ask: the app already sets a daily carbs « repère » at 45 % of energy.
 - \`habits\`: practical ones, e.g. vegetables or protein first, whole fruit rather than juice, a 10-minute walk after the biggest meal, carbs spread over the meals.
 - Energy: maintain, or a gentle deficit (10 % at most) when they want to lose weight; a modest weight loss helps blood sugar.
@@ -1271,7 +1271,7 @@ Voice: warm, concise and concrete, like a sharp friend who happens to be a dieti
       "anthropic-workspace-id": "wrk_test",
       "x-api-key": null,
     },
-    "sha256": "4af92c2575b81bf5a1f0631f1e21c7dd55bf2b3052e8ff094be99c8dd448b8f4",
+    "sha256": "6e8cd96ba33cc67ca6b371994304be2364f52f56e8a01925bd1dd441e9c33c62",
     "url": "https://api.anthropic.com/v1/messages",
   },
   {
