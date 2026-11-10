@@ -1328,4 +1328,18 @@ export const en: Record<TranslationKey, string> = {
   'report.pdf.type.lunch': 'Lunch',
   'report.pdf.type.dinner': 'Dinner',
   'report.pdf.type.snack': 'Snack',
+
+  // Sources des repères santé (App Review 1.4.1)
+  'references.title': 'Sources',
+  'references.heading': 'Where the figures come from',
+  'references.intro': 'Symbiose’s limits, goals and thresholds come from official guidance and published studies, listed here with their links. The coach, your meal feedback and the reviews rest on these figures and on your plan.',
+  'references.source': 'Source:',
+  'references.notMedicalTitle': 'Not medical advice',
+  'references.notMedical': 'Symbiose helps you follow what you eat and your habits. It doesn’t diagnose anything and doesn’t replace a health professional: for an illness, a treatment, a pregnancy or a symptom that worries you, talk to your doctor or a dietitian.',
+  'references.link': 'Where the figures come from',
+  'references.planLink': 'Where do these figures come from?',
+  'references.coachLink': 'What my advice is based on',
+  'references.meHint': 'WHO, EFSA… where your figures come from',
+  'report.pdf.sources.title': 'Sources',
+  'report.pdf.sources.sub': 'Where this report’s targets and thresholds come from.',
 };

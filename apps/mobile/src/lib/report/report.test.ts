@@ -217,10 +217,20 @@ describe('the report', () => {
     expect(buildReport(data, { sections: all, calories: true }, copyFor('fr')).html).toBe(fr.html);
   });
 
-  it('prints only the synthesis when nothing is ticked', () => {
+  it('prints only the synthesis, then its sources, when nothing is ticked', () => {
     const summary = buildReport(data, { sections: [], calories: true }, copyFor('fr'));
-    expect(summary.pages).toBe(1);
+    expect(summary.pages).toBe(2);
     expect(summary.html).not.toContain('Sommaire');
+    expect(summary.html).toContain('Sources');
+  });
+
+  it('ends with the sources of its figures, linked, and lists them in the contents', () => {
+    expect(fr.html).toContain('href="https://www.who.int/publications/i/item/9789241549028"');
+    expect(fr.html).toMatch(/Sommaire[\s\S]*Sources/);
+    // Calories hidden: the sources about them are left out.
+    const hidden = buildReport(data, { sections: all, calories: false }, copyFor('fr'));
+    expect(hidden.html).not.toContain('pubmed.ncbi.nlm.nih.gov/2305711');
+    expect(hidden.html).toContain('href="https://www.who.int/publications/i/item/9789241549028"');
   });
 
   it('knows every part', () => {

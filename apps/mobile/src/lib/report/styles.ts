@@ -97,4 +97,8 @@ body {
 .toc div span:last-child { color: ${INK.text2}; font-variant-numeric: tabular-nums; }
 .note { padding: 12px 16px; height: 100%; }
 .note .p { font-size: 10.5px; line-height: 15px; margin-top: 3px; }
+.ref { padding-top: 6px; }
+.ref .c { font-size: 11px; line-height: 15px; }
+.ref .s { font-size: 9.5px; line-height: 13px; color: ${INK.text2}; }
+.ref a { color: ${INK.accent}; text-decoration: none; }
 `;

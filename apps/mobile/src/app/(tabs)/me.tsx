@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import {
   ArchiveRestore,
+  BookOpen,
   ChevronDown,
   ChevronRight,
   CodeXml,
@@ -312,6 +313,9 @@ export default function Me() {
           subtitle={t('me.hideCaloriesHint')}
           right={<Toggle value={settings.hideCalories} onValueChange={(v) => settings.set({ hideCalories: v })} />}
         />
+        <Divider />
+        {/* Where the plan's figures and the coach's advice come from (App Review 1.4.1). */}
+        <Item icon={<BookOpen size={20} color={colors.text} />} title={t('references.title')} subtitle={t('references.meHint')} onPress={() => router.push('/references')} chevron />
       </Card>
 
       {/* What Symbiose follows besides meals and movement: each module is off until switched on. */}

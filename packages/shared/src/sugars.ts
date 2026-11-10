@@ -30,7 +30,7 @@ export function mentionsBloodSugar(text: string): boolean {
 }
 
 /**
- * The carbs-per-meal guide, in g. CDC « Carb counting » (Diabetes, 2024): about
+ * The carbs-per-meal guide, in g. HealthLink BC « Diabetes: Counting Carbs » (2023): about
  * 45–60 g per meal is a common starting point for adults; the default is its
  * lower end, the bounds stay within that advice with some room for small
  * eaters. A guide to spread carbs, never a prescription: their doctor or
@@ -52,7 +52,7 @@ export function carbsPerMeal(plan: BloodSugarPlan | null | undefined): number | 
   return plan.tags?.includes('blood_sugar') ? CARBS_PER_MEAL.default : null;
 }
 
-/** Snacks get a smaller guide: CDC suggests 15–20 g, so about 40 % of a meal's, within 15–25 g. */
+/** Snacks get a smaller guide: 15–20 g in the same source, so about 40 % of a meal's, within 15–25 g. */
 export function carbsGuideFor(mealType: MealType, perMeal: number): number {
   if (mealType !== 'snack') return perMeal;
   return Math.min(Math.max(Math.round((perMeal * 0.4) / 5) * 5, 15), 25);

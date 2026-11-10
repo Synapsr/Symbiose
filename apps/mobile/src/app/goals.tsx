@@ -26,6 +26,7 @@ import { GoalComposer } from '@/components/goal-composer';
 import { PlanPreview, targetKindKey } from '@/components/plan-preview';
 import { Button, Card, Dot, IconButton, Row, Skeleton, Txt } from '@/components/ui';
 import { KeyboardAvoiding } from '@/components/ui/keyboard-avoiding';
+import { ReferencesLink } from '@/components/ui/references-link';
 import { useI18n, type TranslationKey } from '@/i18n';
 import { formatAmount, formatNumber, unitOf } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
@@ -125,6 +126,8 @@ export default function Goals() {
         ) : (
           <GoalComposer value={intentions} onChange={setIntentions} />
         )}
+        {/* Where the plan's limits and goals come from. */}
+        {!rewriting || draft?.plan ? <ReferencesLink label={t('references.planLink')} /> : null}
         {error ? (
           <Txt variant="caption" tone="warning">
             {errorMessage(error, t('common.error'), t('common.offline'))}

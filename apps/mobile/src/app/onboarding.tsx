@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GoalComposer } from '@/components/goal-composer';
 import { PendingPanel } from '@/components/pending-panel';
 import { PlanPreview } from '@/components/plan-preview';
+import { ReferencesLink } from '@/components/ui/references-link';
 import { ActivityPicker, BodyFields, parseBody, SexPicker, type BodyValues } from '@/components/profile-fields';
 import { Button, Field, IconButton, Reveal, Row, Txt } from '@/components/ui';
 import { KeyboardAvoiding } from '@/components/ui/keyboard-avoiding';
@@ -336,7 +337,11 @@ export default function Onboarding() {
             </>
           ) : null}
           {step === 'plan' && draft?.plan && draft.targets && draft.energy ? (
-            <PlanPreview plan={draft.plan} targets={draft.targets} energy={draft.energy} aiGenerated={draft.aiGenerated} />
+            <>
+              <PlanPreview plan={draft.plan} targets={draft.targets} energy={draft.energy} aiGenerated={draft.aiGenerated} />
+              {/* Where the plan's limits and goals come from, from the very first plan. */}
+              <ReferencesLink label={t('references.planLink')} style={{ marginTop: Space.lg }} />
+            </>
           ) : null}
         </Animated.View>
       </ScrollView>

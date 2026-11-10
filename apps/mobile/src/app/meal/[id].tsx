@@ -28,6 +28,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ItemRow } from '@/components/meal/item-row';
 import { SugarLadder } from '@/components/meal/sugar-ladder';
 import { Bar, Card, Chip, Dot, IconButton, Pressy, Row, SectionTitle, SwapIcon, Txt, webInput, webSingleRow } from '@/components/ui';
+import { ReferencesLink } from '@/components/ui/references-link';
 import { KeyboardAvoiding } from '@/components/ui/keyboard-avoiding';
 import { MicButton } from '@/components/ui/mic-button';
 import { InlineProse } from '@/components/ui/prose';
@@ -404,6 +405,8 @@ function MealEditor({ meal }: { meal: Meal }) {
             <Action icon={<RotateCcw size={20} color={colors.text} />} label={t('detail.relog')} onPress={() => relog.mutate()} />
             <Action icon={<Trash2 size={20} color={colors.danger} />} label={t('detail.delete')} onPress={remove} />
           </Row>
+          {/* The shares of the day and the feedback rest on the plan's limits: where those come from. */}
+          <ReferencesLink center style={{ marginTop: Space.md }} />
         </View>
       </ScrollView>
     </KeyboardAvoiding>
