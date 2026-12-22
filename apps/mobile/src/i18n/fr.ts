@@ -171,6 +171,11 @@ export const fr = {
   'meal.dinner': 'Dîner',
   'meal.snack': 'En-cas',
 
+  // « Comme d'habitude »
+  'usual.title': 'Comme d’habitude ?',
+  'usual.section': 'Comme d’habitude',
+  'usual.hint': 'Touche pour l’ajouter',
+
   // Capture
   'capture.photo': 'Photo',
   'capture.barcode': 'Code-barres',

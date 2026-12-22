@@ -22,7 +22,7 @@ describe('mealHabits', () => {
   it('finds a meal that comes back, whatever its titles, and offers its latest version', () => {
     const habits = mealHabits([skyr('2026-12-18'), meal('2026-12-20', 'breakfast', 'Bol du matin', 'Skyr', 'Granola'), skyr('2026-12-21', 'Skyr du lundi'), meal('2026-12-20', 'lunch', 'Burger', 'Burger')], '2026-12-22');
     expect(habits).toHaveLength(1);
-    expect(habits[0]).toMatchObject({ days: 3, meal: { title: 'Skyr du lundi' } });
+    expect(habits[0]).toMatchObject({ days: 3, share: 1, meal: { title: 'Skyr du lundi' } });
   });
 
   it('needs three different days, at the same moment of the day', () => {

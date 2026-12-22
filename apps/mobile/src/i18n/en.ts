@@ -166,6 +166,10 @@ export const en: Record<TranslationKey, string> = {
   'meal.dinner': 'Dinner',
   'meal.snack': 'Snack',
 
+  'usual.title': 'The usual?',
+  'usual.section': 'The usual',
+  'usual.hint': 'Tap to add it',
+
   'capture.photo': 'Photo',
   'capture.barcode': 'Barcode',
   'capture.text': 'Text',

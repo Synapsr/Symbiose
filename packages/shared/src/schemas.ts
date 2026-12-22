@@ -647,10 +647,13 @@ export interface FoodSuggestion {
   byMeal?: Partial<Record<MealType, number>>;
 }
 
-/** A meal that keeps coming back at the same moment of the day (see `mealHabits`): its latest version, and on how many days. */
+/** A meal that keeps coming back at the same moment of the day (see `mealHabits`): its latest version. */
 export interface MealHabit {
   meal: Meal;
+  /** On how many days… */
   days: number;
+  /** …and on what share of the days with a meal at that moment (0..1). */
+  share: number;
 }
 
 export interface LibraryResponse {

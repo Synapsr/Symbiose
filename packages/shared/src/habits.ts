@@ -47,8 +47,10 @@ export function mealLikeness(a: string[], b: string[]): number {
 export function mealHabits(meals: readonly Meal[], today: string): MealHabit[] {
   const since = addDays(today, -HABIT.days);
   const recent = meals.filter((m) => m.items.length && m.localDate >= since && m.localDate <= today).sort((a, b) => Date.parse(b.eatenAt) - Date.parse(a.eatenAt));
+  const daysWith: Partial<Record<MealType, Set<string>>> = {};
   const groups: { meal: Meal; foods: string[]; days: Set<string> }[] = [];
   for (const meal of recent) {
+    (daysWith[meal.mealType] ??= new Set()).add(meal.localDate);
     const foods = foodsOf(meal);
     const group = groups.find((g) => g.meal.mealType === meal.mealType && mealLikeness(g.foods, foods) >= HABIT.alike);
     if (group) group.days.add(meal.localDate);
@@ -60,5 +62,5 @@ export function mealHabits(meals: readonly Meal[], today: string): MealHabit[] {
     .filter((g) => g.days.size >= HABIT.minDays && g.meal.localDate >= fresh)
     .sort((a, b) => b.days.size - a.days.size || Date.parse(b.meal.eatenAt) - Date.parse(a.meal.eatenAt))
     .filter(({ meal }) => (taken[meal.mealType] = (taken[meal.mealType] ?? 0) + 1) <= HABIT.perMeal)
-    .map(({ meal, days }) => ({ meal, days: days.size }));
+    .map(({ meal, days }) => ({ meal, days: days.size, share: Math.round((days.size / daysWith[meal.mealType]!.size) * 100) / 100 }));
 }

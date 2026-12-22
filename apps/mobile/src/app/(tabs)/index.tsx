@@ -16,6 +16,7 @@ import { QueuedMealCard } from '@/components/today/queued-meal-card';
 import { StatusRow } from '@/components/today/status-row';
 import { StreakPill } from '@/components/today/streak-pill';
 import { CAPTURE_SIZE, ThumbZone } from '@/components/today/thumb-zone';
+import { UsualMeal } from '@/components/today/usual-meal';
 import { WeekStrip } from '@/components/today/week-strip';
 import { Card, Pressy, Reveal, Row, SectionTitle, Skeleton, Txt } from '@/components/ui';
 import { useI18n } from '@/i18n';
@@ -193,6 +194,7 @@ export default function Today() {
                 {isToday ? <AiNotice waitingForAi={outbox.some((entry) => entry.waitingFor === 'ai')} /> : null}
                 {/* Day 1, or a new morning: the invitation comes right under the hero. */}
                 {empty && isToday ? <Invite date={date} /> : null}
+                {isToday && data.date === today && !pending.length && !queued.length ? <UsualMeal today={today} meals={meals} /> : null}
                 <StatusRow day={data} />
               </>
             ) : offline ? (
