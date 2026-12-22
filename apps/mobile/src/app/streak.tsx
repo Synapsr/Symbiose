@@ -55,7 +55,7 @@ function Moment({ data, next }: { data: ProgressSummary; next?: string }) {
   const { width, height } = useWindowDimensions();
   const { streak } = data;
   // The horizon just above the button, and the words above its light; a short screen has no room for it, and only a glow rises from the bottom.
-  const roomy = height > 750;
+  const roomy = height > 800;
   const horizon = roomy ? (height - insets.bottom - Space.lg - 56 - Space.xxl) / height : 1;
   const [lit, setLit] = useState(false);
   const yesterday = streak.week.at(-2)?.state;
@@ -122,7 +122,7 @@ function Moment({ data, next }: { data: ProgressSummary; next?: string }) {
         </Animated.View>
 
         <Animated.View entering={FadeInDown.delay(COUNT + 250).duration(380)} style={{ maxWidth: 360, marginTop: Space.sm }}>
-          <Txt variant="accent" color={SOFT} style={{ fontSize: 20, lineHeight: 27, textAlign: 'center' }}>
+          <Txt variant="accent" color={colors.text} style={{ fontSize: 20, lineHeight: 27, textAlign: 'center' }}>
             {words}
           </Txt>
         </Animated.View>
