@@ -6,7 +6,7 @@ import { useI18n } from '@/i18n';
 
 import { haptics } from './haptics';
 import { errorMessage, useRefreshAfterMeal } from './hooks';
-import { afterSave, type MealDraft } from './meal-draft-logic';
+import { afterSave, toPatch, withChanges, type MealDraft } from './meal-draft-logic';
 import { useApi } from './session';
 import { useToast } from './stores';
 
@@ -32,9 +32,9 @@ export function useMealDraft(meal: Meal) {
   const waiting = useRef<MealDraft>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // One save after the other, in the order they were made.
-  const queue = useRef<Promise<void>>(Promise.resolve());
+  const queue = useRef<Promise<boolean>>(Promise.resolve(true));
   const closed = useRef(false);
-  const { id } = meal;
+  const { id, items } = meal;
 
   /** The server's answer everywhere it shows; a meal moved leaves the day it was on. */
   const apply = useCallback(
@@ -47,8 +47,8 @@ export function useMealDraft(meal: Meal) {
     [queryClient, refresh],
   );
 
-  /** Saves what waits, now; resolves once everything made here is saved (or refused: the page says so). */
-  const flush = useCallback((): Promise<void> => {
+  /** Saves what waits, now; resolves to whether everything made here is saved (the page says when it isn't). */
+  const flush = useCallback((): Promise<boolean> => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
     const patch = waiting.current;
@@ -57,27 +57,30 @@ export function useMealDraft(meal: Meal) {
     queue.current = queue.current.then(async () => {
       setSaving((n) => n + 1);
       try {
-        apply(await api.updateMeal(id, patch));
+        // Over the foods the meal has by now: another answer may have landed first.
+        apply(await api.updateMeal(id, toPatch(patch, queryClient.getQueryData<Meal>(['meal', id])?.items ?? items)));
         setDraft((d) => afterSave(d, patch));
         setError(null);
+        return true;
       } catch (e) {
         // Still on screen, and sent again with the next change (or on the way out).
-        waiting.current = { ...patch, ...waiting.current };
+        waiting.current = withChanges(patch, waiting.current);
         haptics.warning();
         const message = errorMessage(e, t('common.error'), t('common.offline'));
         if (closed.current) showToast({ message });
         else setError(message);
+        return false;
       } finally {
         setSaving((n) => n - 1);
       }
     });
     return queue.current;
-  }, [api, apply, id, showToast, t]);
+  }, [api, apply, id, items, queryClient, showToast, t]);
 
   const change = useCallback(
     (patch: MealDraft) => {
-      waiting.current = { ...waiting.current, ...patch };
-      setDraft((d) => ({ ...d, ...patch }));
+      waiting.current = withChanges(waiting.current, patch);
+      setDraft((d) => withChanges(d, patch));
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => void flush(), SAVE_AFTER_MS);
     },

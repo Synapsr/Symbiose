@@ -15,7 +15,7 @@ import {
   type MealReference,
   type NutrientKey,
 } from '@symbiose/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowUp, ChevronDown, Ellipsis, History, Plus, RotateCcw, Sparkles, Split, Star, Trash2, X } from 'lucide-react-native';
@@ -41,10 +41,10 @@ import { haptics } from '@/lib/haptics';
 import { basedOnLabel, courseName } from '@/lib/courses';
 import { errorMessage, useDeleteMeal, useMealLogger, useSeparateCourse } from '@/lib/hooks';
 import { useMealDraft } from '@/lib/meal-draft';
-import { portionBases } from '@/lib/meal-draft-logic';
+import { draftItems, portionBases } from '@/lib/meal-draft-logic';
 import { useApi, useUser } from '@/lib/session';
 import { usePending, useSettings } from '@/lib/stores';
-import { useUndoableDelete } from '@/lib/undo';
+import { useHiddenIds, useUndoableDelete } from '@/lib/undo';
 import { NUTRIENT_COLORS, Radius, Space, useTheme, verdictColor } from '@/theme';
 
 /** « Toutes les valeurs » reads like a food label: sugars inside carbs, added inside sugars, saturated inside fat. */
@@ -68,24 +68,28 @@ export default function MealDetail() {
       </View>
     );
   }
-  return <MealEditor saved={query.data} />;
+  return <MealEditor stored={query.data} />;
 }
 
-/** `saved`: the meal as the server has it. The page shows it with what was just changed here (`useMealDraft`). */
-function MealEditor({ saved }: { saved: Meal }) {
+/** `stored`: the meal as the server has it. The page shows it with what was just changed here (`useMealDraft`). */
+function MealEditor({ stored }: { stored: Meal }) {
   const api = useApi();
   const { t, plural, locale, nutrient, nutrientShort } = useI18n();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const queryClient = useQueryClient();
   const logger = useMealLogger();
   const hideCalories = useSettings((s) => s.hideCalories);
   const { plan } = useUser();
   // In blood-sugar mode each food shows its carbs; added sugar otherwise.
   const itemMetric = carbsPerMeal(plan) !== null ? 'carbs' : 'addedSugar';
 
-  const { draft, change, flush, discard, apply, saving, error, setError } = useMealDraft(saved);
-  const items: FoodItem[] = draft.items ?? saved.items;
+  const { draft, change, flush, discard, apply, saving, error, setError } = useMealDraft(stored);
+  // A course just deleted stays out while « Annuler » is on screen, whatever the server answers meanwhile.
+  const hidden = useHiddenIds();
+  const saved = mealCourses(stored)
+    .filter((course) => hidden[`${stored.id}/${course.id}`])
+    .reduce((left, course) => withoutCourse(left, course.id), stored);
+  const items = draftItems(saved.items, draft);
   const meal: Meal = {
     ...saved,
     title: draft.title ?? saved.title,
@@ -110,8 +114,10 @@ function MealEditor({ saved }: { saved: Meal }) {
 
   const refine = useMutation({
     // The AI corrects the meal as it stands on screen: what was just changed is saved first.
-    mutationFn: (text: string) => flush().then(() => api.refineMeal(meal.id, text)),
+    mutationFn: async (text: string) => ((await flush()) ? api.refineMeal(meal.id, text) : null),
     onSuccess: (updated) => {
+      // Not saved, so not sent: the page says why, and the words are still there.
+      if (!updated) return;
       haptics.soft();
       setCorrection('');
       apply(updated);
@@ -129,16 +135,14 @@ function MealEditor({ saved }: { saved: Meal }) {
   const courses = mealCourses(meal);
   const separate = useSeparateCourse();
   // The page's spinner turns while the server moves the course out and judges both meals.
-  const split = useMutation({ mutationFn: (course: MealCourse) => flush().then(() => separate(meal, course)) });
+  const split = useMutation({ mutationFn: async (course: MealCourse) => ((await flush()) ? separate(meal, course) : null) });
   const removeLater = useUndoableDelete();
   const deleteCourse = (course: MealCourse, name: string) => {
-    void flush();
-    queryClient.setQueryData<Meal>(['meal', meal.id], (current) => withoutCourse(current ?? saved, course.id));
     removeLater({
       id: `${meal.id}/${course.id}`,
       message: `${t('courses.deleted')} · ${name}`,
-      commit: () => api.deleteCourse(meal.id, course.id).then(apply),
-      restore: () => void queryClient.invalidateQueries({ queryKey: ['meal', meal.id] }),
+      // After what was changed on the page: one answer never brings the other's foods back.
+      commit: () => flush().then(() => api.deleteCourse(meal.id, course.id)).then(apply),
     });
   };
   // A course on its way to this meal, from « Ajouter un plat »: it shows here while the AI looks.
@@ -147,8 +151,14 @@ function MealEditor({ saved }: { saved: Meal }) {
 
   // Sent, or kept for later without network (the logger says which); other errors stay on screen.
   const relog = useMutation({
-    mutationFn: () => flush().then(() => logger.relog(meal, { eatenAt: toLocalDateTime(), localDate: toLocalDate() })),
-    onSuccess: () => dismiss(),
+    mutationFn: async () => {
+      if (!(await flush())) return false;
+      await logger.relog(meal, { eatenAt: toLocalDateTime(), localDate: toLocalDate() });
+      return true;
+    },
+    onSuccess: (sent) => {
+      if (sent) dismiss();
+    },
     onError,
   });
 
@@ -156,7 +166,7 @@ function MealEditor({ saved }: { saved: Meal }) {
   const removeItem = (item: FoodItem) => {
     haptics.tap();
     const left = items.filter((i) => i.id !== item.id);
-    if (left.length) change({ items: left });
+    if (left.length) change({ removed: [item.id] });
     else remove();
   };
 
@@ -190,8 +200,10 @@ function MealEditor({ saved }: { saved: Meal }) {
       expanded={expanded === item.id}
       hideCalories={hideCalories}
       metric={itemMetric}
+      // The AI is correcting this very list: a portion changed now would be lost.
+      locked={busy}
       onToggle={() => setExpanded(expanded === item.id ? null : item.id)}
-      onChange={(grams) => change({ items: items.map((i) => (i.id === item.id ? { ...i, grams } : i)) })}
+      onChange={(grams) => change({ grams: { [item.id]: grams } })}
       onRemove={() => removeItem(item)}
     />
   );
