@@ -8,7 +8,7 @@ import { Pressy, Txt } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { mealDue, usualMeal } from '@/lib/habit-logic';
 import { haptics } from '@/lib/haptics';
-import { errorMessage, useMealLogger } from '@/lib/hooks';
+import { errorMessage, useMealLogger, useNow } from '@/lib/hooks';
 import { useApi } from '@/lib/session';
 import { useToast } from '@/lib/stores';
 import { Radius, Space, useTheme } from '@/theme';
@@ -25,7 +25,8 @@ export function UsualMeal({ today, meals }: { today: string; meals: Meal[] }) {
   const queryClient = useQueryClient();
   const { relog } = useMealLogger();
   const showToast = useToast((s) => s.show);
-  const due = mealDue(new Date().getHours(), meals);
+  const now = useNow();
+  const due = mealDue(new Date(now).getHours(), meals);
   const library = useQuery({ queryKey: ['library', today], queryFn: () => api.library(today), enabled: due !== null, staleTime: 10 * 60_000 });
   const meal = usualMeal(library.data?.habits, due);
 

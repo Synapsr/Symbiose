@@ -39,6 +39,22 @@ export function useToday(): string {
   return today;
 }
 
+/** The time, to the minute, so what depends on it (the meal that comes next) moves on with the screen left open. */
+export function useNow(): number {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') setNow(Date.now());
+    });
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => {
+      sub.remove();
+      clearInterval(timer);
+    };
+  }, []);
+  return now;
+}
+
 /**
  * One day's summary. Moving to another day keeps the last one on screen
  * until the new one lands: numbers glide instead of the screen flashing.
