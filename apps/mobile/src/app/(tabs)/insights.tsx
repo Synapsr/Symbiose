@@ -7,6 +7,7 @@ import { Platform, RefreshControl, ScrollView, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Aura } from '@/components/aura';
 import { ActivityCard, hasActivity } from '@/components/insights/activity-card';
 import { BodyCard } from '@/components/insights/body-card';
 import { RowsCard } from '@/components/insights/expand-row';
@@ -40,7 +41,8 @@ export default function Insights() {
   const hideCalories = useSettings((s) => s.hideCalories);
   const [range, setRange] = useState<'7' | '30' | '90'>('7');
   const days = Number(range);
-  const joined = toLocalDate(new Date(useUser().createdAt));
+  const user = useUser();
+  const joined = toLocalDate(new Date(user.createdAt));
   const query = useQuery({
     queryKey: ['insights', days, today, hideCalories],
     queryFn: () => api.insights(days, today, hideCalories),
@@ -59,6 +61,7 @@ export default function Insights() {
       contentInsetAdjustmentBehavior="automatic"
       refreshControl={<RefreshControl refreshing={query.isRefetching && !query.isPlaceholderData} onRefresh={refresh} />}
       contentContainerStyle={{ paddingTop: (Platform.OS === 'ios' ? 0 : insets.top) + Space.md, paddingHorizontal: Space.lg, paddingBottom: insets.bottom + 120, maxWidth: 640, width: '100%', alignSelf: 'center', gap: Space.lg }}>
+      <Aura nutrients={[goalNutrient(user.plan, hideCalories)]} top={Platform.OS === 'ios' ? -insets.top : 0} inset={Space.lg} depth={420} />
       <View style={{ gap: Space.md, paddingHorizontal: 4 }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <Txt variant="title">{t('insights.title')}</Txt>

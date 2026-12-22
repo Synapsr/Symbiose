@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Aura } from '@/components/aura';
 import { Button, Pressy, Reveal, Row, Txt } from '@/components/ui';
 import { Logo } from '@/components/ui/logo';
 import { Wordmark } from '@/components/ui/wordmark';
@@ -54,6 +55,7 @@ export default function Welcome() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <Aura nutrients={['kcal']} />
       <ScrollView
         contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + Space.xxxl, paddingHorizontal: Space.xxl, gap: Space.xxl, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
         <Reveal index={0}>

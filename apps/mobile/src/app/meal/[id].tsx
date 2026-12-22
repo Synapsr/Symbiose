@@ -1,6 +1,7 @@
 import {
   carbsPerMeal,
   courseItems,
+  goalNutrient,
   isReferenceTarget,
   localTime,
   mealCourses,
@@ -20,10 +21,12 @@ import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowUp, ChevronDown, Ellipsis, History, Plus, RotateCcw, Sparkles, Split, Star, Trash2, X } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Platform, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { Aura } from '@/components/aura';
 import { ItemRow } from '@/components/meal/item-row';
 import { MealTitle } from '@/components/meal/meal-title';
 import { MealWhen } from '@/components/meal/meal-when';
@@ -211,7 +214,7 @@ function MealEditor({ stored }: { stored: Meal }) {
   return (
     <KeyboardAvoiding style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + Space.xxxl }}>
-        <Header meal={meal} />
+        <Header meal={meal} nutrient={goalNutrient(plan, hideCalories)} />
 
         <View style={{ paddingHorizontal: Space.lg, gap: Space.lg, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
           <View style={{ gap: Space.sm, marginTop: Space.lg }}>
@@ -440,12 +443,12 @@ function MealEditor({ stored }: { stored: Meal }) {
 }
 
 const PHOTO_HEIGHT = 300;
+const PHOTO_EDGE = { borderBottomLeftRadius: Radius.xl, borderBottomRightRadius: Radius.xl, borderCurve: 'continuous', overflow: 'hidden' } as const;
 
 /** Each course's photo, one page each, with its name: a meal in courses is told in pictures first. */
-function CoursePhotos({ photos }: { photos: { course: MealCourse; name: string }[] }) {
+function CoursePhotos({ photos, page, onPage }: { photos: { course: MealCourse; name: string }[]; page: number; onPage: (page: number) => void }) {
   const api = useApi();
   const { width } = useWindowDimensions();
-  const [page, setPage] = useState(0);
   return (
     <View>
       <ScrollView
@@ -453,7 +456,7 @@ function CoursePhotos({ photos }: { photos: { course: MealCourse; name: string }
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         scrollEventThrottle={32}
-        onScroll={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}>
+        onScroll={(e) => onPage(Math.round(e.nativeEvent.contentOffset.x / width))}>
         {photos.map(({ course, name }) => (
           <View key={course.id} style={{ width, height: PHOTO_HEIGHT }}>
             <Image source={{ uri: api.photoUrl(course.photoId!), headers: api.authHeaders }} style={{ width, height: PHOTO_HEIGHT }} contentFit="cover" transition={200} />
@@ -474,19 +477,57 @@ function CoursePhotos({ photos }: { photos: { course: MealCourse; name: string }
   );
 }
 
-function Header({ meal }: { meal: Meal }) {
+/** How far under the photo its light goes. */
+const LIGHT = 280;
+
+/** The plate's own colours, spilling out of the photo onto the page. */
+function PhotoLight({ photoId }: { photoId: string }) {
   const api = useApi();
+  const { colors, scheme } = useTheme();
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: PHOTO_HEIGHT - 60, left: 0, right: 0, height: LIGHT + 60, overflow: 'hidden' }}>
+      <Image
+        source={{ uri: api.photoUrl(photoId), headers: api.authHeaders }}
+        blurRadius={50}
+        style={{ position: 'absolute', left: -40, right: -40, top: -40, bottom: -40, opacity: scheme === 'dark' ? 0.8 : 0.62 }}
+        contentFit="cover"
+        transition={500}
+      />
+      <View style={StyleSheet.absoluteFill}>
+        <Svg width="100%" height="100%">
+          <Defs>
+            <LinearGradient id="photo-light" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={colors.bg} stopOpacity={0} />
+              <Stop offset="0.5" stopColor={colors.bg} stopOpacity={0.4} />
+              <Stop offset="1" stopColor={colors.bg} stopOpacity={1} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#photo-light)" />
+        </Svg>
+      </View>
+    </View>
+  );
+}
+
+/** The meal's photos, or its emoji in the light of the nutrient it is read by. */
+function Header({ meal, nutrient }: { meal: Meal; nutrient: NutrientKey }) {
+  const api = useApi();
+  const [page, setPage] = useState(0);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { t } = useI18n();
   const top = Platform.OS === 'ios' ? Space.md : insets.top + Space.sm;
   const photos = mealCourses(meal).flatMap((course, i) => (course.photoId ? [{ course, name: courseName(t, course, i) }] : []));
+  const lit = photos.length > 1 ? photos[Math.min(page, photos.length - 1)]?.course.photoId : meal.photoId;
   return (
     <View>
+      {lit ? <PhotoLight photoId={lit} /> : <Aura nutrients={[nutrient]} depth={440} />}
       {photos.length > 1 ? (
-        <CoursePhotos photos={photos} />
+        <View style={PHOTO_EDGE}>
+          <CoursePhotos photos={photos} page={page} onPage={setPage} />
+        </View>
       ) : meal.photoId ? (
-        <Image source={{ uri: api.photoUrl(meal.photoId), headers: api.authHeaders }} style={{ width: '100%', height: PHOTO_HEIGHT }} contentFit="cover" transition={200} />
+        <Image source={{ uri: api.photoUrl(meal.photoId), headers: api.authHeaders }} style={[{ width: '100%', height: PHOTO_HEIGHT }, PHOTO_EDGE]} contentFit="cover" transition={200} />
       ) : (
         <View style={{ height: 160, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: Space.md }}>
           <Txt style={{ fontSize: 64 }}>{meal.items.find((i) => i.emoji)?.emoji ?? '🍽️'}</Txt>

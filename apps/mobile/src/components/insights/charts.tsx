@@ -4,7 +4,7 @@ import Svg, { Circle, Polyline } from 'react-native-svg';
 import { Row, Txt } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { DAILY_BARS_MAX, weekly } from '@/lib/trend-logic';
-import { Radius, Space, useTheme } from '@/theme';
+import { Space, useTheme } from '@/theme';
 
 /** Daily bars with a dashed target line; days above a "max" target turn amber, days under a "min" one can fade (`softUnder`). Over months, a bar is a week's daily average. */
 export function DayBars({
@@ -42,7 +42,7 @@ export function DayBars({
               <View
                 style={{
                   height: value === null ? 3 : Math.max(3, (value / max) * height),
-                  borderRadius: dense ? 3 : Radius.sm / 2,
+                  borderRadius: dense ? 3 : 10,
                   backgroundColor: value === null ? colors.surface2 : over ? colors.warning : under ? `${color}66` : color,
                 }}
               />
