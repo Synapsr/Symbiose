@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { ArrowUp, BookOpen, ChevronRight, Ellipsis, Settings2, Sparkles, Sun, Trash2 } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Alert, FlatList, Platform, Pressable, TextInput, View, type TextInputInstance } from 'react-native';
+import { Alert, FlatList, Platform, Pressable, ScrollView, TextInput, View, type TextInputInstance } from 'react-native';
 import Animated, { FadeIn, FadeInUp, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,16 +13,15 @@ import { Logo } from '@/components/ui/logo';
 import { MicButton } from '@/components/ui/mic-button';
 import { ReferencesLink } from '@/components/ui/references-link';
 import { InlineProse, Prose } from '@/components/ui/prose';
-import { useI18n, type TranslationKey } from '@/i18n';
+import { useI18n } from '@/i18n';
+import { coachIdeas, ideasAreBack } from '@/lib/coach-logic';
 import { useDictation } from '@/lib/dictation';
 import { haptics } from '@/lib/haptics';
-import { errorMessage } from '@/lib/hooks';
+import { errorMessage, useNow } from '@/lib/hooks';
 import { useBottomOverlap, useKeyboardLift } from '@/lib/keyboard';
 import { markMorningSeen, useMorningDraft, useProactive } from '@/lib/proactive';
 import { useApi } from '@/lib/session';
 import { Radius, Space, useTheme } from '@/theme';
-
-const SUGGESTIONS: TranslationKey[] = ['coach.s1', 'coach.s2', 'coach.s3', 'coach.s4'];
 
 /** The exchange being streamed: the question and the reply as it is written. */
 interface Live {
@@ -58,6 +57,8 @@ export default function Coach() {
   const schedule = useProactive().data;
   const draft = useMorningDraft((s) => s.draft);
   const today = toLocalDate();
+  const now = useNow();
+  const ideas = coachIdeas(new Date(now).getHours());
 
   // Something to talk about, from elsewhere (« En parler au coach »): ready in the composer, never sent on its own.
   const params = useLocalSearchParams<{ prompt?: string; message?: string }>();
@@ -144,6 +145,7 @@ export default function Coach() {
   }, [focused, morningDone, today]);
   const reviewDay = schedule && schedule.settings.weekly && schedule.review.loggedDays >= MIN_REVIEW_DAYS ? schedule.review.monday : null;
   const empty = shown.length === 0;
+  const offered = !empty && !live && !writing.length && !text && ideasAreBack(history, now);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }} onLayout={onLayout}>
@@ -194,7 +196,7 @@ export default function Coach() {
             <ReferencesLink label={t('references.coachLink')} center />
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Space.sm, justifyContent: 'center' }}>
-            {SUGGESTIONS.map((key) => (
+            {ideas.map((key) => (
               <Chip key={key} label={t(key)} onPress={() => void submit(t(key))} />
             ))}
           </View>
@@ -222,6 +224,16 @@ export default function Coach() {
       )}
 
       <Animated.View style={[{ paddingHorizontal: Space.lg, paddingTop: Space.sm }, lift]}>
+        {/* A new conversation starts as easily as the first one. */}
+        {offered ? (
+          <Animated.View entering={FadeIn.duration(200)} style={{ marginHorizontal: -Space.lg, marginBottom: Space.sm }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6, paddingHorizontal: Space.lg, paddingVertical: 4 }}>
+              {ideas.map((key) => (
+                <Chip key={key} label={t(key)} onPress={() => void submit(t(key))} />
+              ))}
+            </ScrollView>
+          </Animated.View>
+        ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: Space.sm, backgroundColor: colors.surface, borderRadius: Radius.xl, borderWidth: 1, borderColor: colors.border, padding: 6, paddingLeft: Space.lg }}>
           <TextInput
             ref={input}
