@@ -76,7 +76,7 @@ function CountUp({ to, light, fontSize = 112 }: { to: number; light: HorizonLigh
       value={value}
       format={(n) => formatNumber(Math.round(n), locale)}
       color={WHITE}
-      style={{ fontSize, lineHeight: Math.round(fontSize * 1.14), letterSpacing: -4, textAlign: 'center', textShadowColor: light.mid, textShadowRadius: 44 }}
+      style={{ fontSize, lineHeight: Math.round(fontSize * 1.14), letterSpacing: -4, textAlign: 'center', textShadowColor: light.mid, textShadowRadius: 44, textShadowOffset: { width: 0, height: 0 } }}
     />
   );
 }

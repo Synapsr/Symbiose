@@ -54,6 +54,9 @@ function Moment({ data, next }: { data: ProgressSummary; next?: string }) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const { streak } = data;
+  // The horizon just above the button, and the words above its light; a short screen has no room for it, and only a glow rises from the bottom.
+  const roomy = height > 750;
+  const horizon = roomy ? (height - insets.bottom - Space.lg - 56 - Space.xxl) / height : 1;
   const [lit, setLit] = useState(false);
   const yesterday = streak.week.at(-2)?.state;
   const bonus = streak.restEarnedToday ? 'earned' : yesterday === 'rest' ? 'kept' : null;
@@ -80,11 +83,11 @@ function Moment({ data, next }: { data: ProgressSummary; next?: string }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + Space.lg, paddingBottom: insets.bottom + Space.lg, paddingHorizontal: Space.xl }}>
-      <Skyline light={MOMENT_LIGHTS.streak} x={0.5} width={width} height={height} />
+      <Skyline light={MOMENT_LIGHTS.streak} x={0.5} top={horizon} width={width} height={height} />
       <View
         accessible
         accessibilityLabel={`${plural('milestone.title.streak', streak.current)}. ${words}`}
-        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: Space.md }}>
+        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: Space.md, paddingBottom: roomy ? 80 : 0 }}>
         <FlameHero size={140} igniteAt={IGNITE} />
 
         <View style={{ alignItems: 'center', marginTop: -Space.lg }}>

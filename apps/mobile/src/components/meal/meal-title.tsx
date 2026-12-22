@@ -24,7 +24,7 @@ export function MealTitle({ title, locked, onChange }: { title: string; locked: 
         <Txt variant="title" style={[TITLE, { flexShrink: 1 }]}>
           {title}
         </Txt>
-        <PenLine size={15} color={colors.text3} style={{ marginBottom: 9 }} />
+        <PenLine size={15} color={colors.text2} style={{ marginBottom: 9 }} />
       </Pressy>
     );
   }
