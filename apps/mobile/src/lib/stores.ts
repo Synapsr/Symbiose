@@ -63,6 +63,8 @@ interface SettingsState {
   milestonesSeen: string[];
   /** The day the flame was last celebrated on this phone: once a day, after the day's first meal (`flameDue`). */
   flameSeenOn: string;
+  /** « Ta rétro »: the last day told by a recap opened (or waved away) on this phone; a later one is offered on Today (`recapInvite`). */
+  recapSeenTo: string;
   /** The evening reminder when the streak still waits for today's meal (`STREAK_REMINDER_AT`). */
   streakReminder: boolean;
   /** « Lissé » on the weight screen (and the weight row in Tendances): the trend rather than each weigh-in. */
@@ -109,6 +111,7 @@ export const useSettings = create<SettingsState>()((set, get) => ({
   motivation: true,
   milestonesSeen: [],
   flameSeenOn: '',
+  recapSeenTo: '',
   streakReminder: false,
   weightSmoothed: true,
   report: { days: 30, excluded: ['notes'], calories: null },
@@ -147,6 +150,7 @@ export const useSettings = create<SettingsState>()((set, get) => ({
       motivation: s.motivation,
       milestonesSeen: s.milestonesSeen,
       flameSeenOn: s.flameSeenOn,
+      recapSeenTo: s.recapSeenTo,
       streakReminder: s.streakReminder,
       weightSmoothed: s.weightSmoothed,
       report: s.report,

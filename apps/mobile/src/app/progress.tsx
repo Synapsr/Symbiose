@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DayDot } from '@/components/progress/day-dot';
 import { familyColor, FamilyIcon } from '@/components/progress/family';
+import { RecapShelf } from '@/components/recap/recap-shelf';
 import { Bar, Card, IconButton, Pressy, Reveal, Row, SectionTitle, Skeleton, Toggle, Txt } from '@/components/ui';
 import { useI18n, type PluralKey, type TranslationKey } from '@/i18n';
 import { weekdayInitial } from '@/lib/format';
@@ -20,8 +21,8 @@ import { Radius, Space, useTheme } from '@/theme';
 
 /**
  * « Ta progression », opened from the flame on Today: the streak and its
- * week, the rest days in reserve, the next milestones, the ones reached
- * (each one shareable again), and the evening reminder. Read-only but for
+ * week, the rest days in reserve, the next milestones, the recaps, the
+ * milestones reached (each one shareable again), and the evening reminder. Read-only but for
  * the reminder: everything here is earned by logging, never set by hand.
  */
 export default function Progress() {
@@ -95,7 +96,13 @@ function Body({ data }: { data: ProgressSummary }) {
         </Card>
       </Reveal>
 
-      <Reveal index={3}>
+      {data.recaps?.length ? (
+        <Reveal index={3}>
+          <RecapShelf recaps={data.recaps} />
+        </Reveal>
+      ) : null}
+
+      <Reveal index={4}>
         <SectionTitle>{t('progress.reached')}</SectionTitle>
         {data.reached.length ? (
           <Card padded={false}>
@@ -114,7 +121,7 @@ function Body({ data }: { data: ProgressSummary }) {
       </Reveal>
 
       {notificationsSupported ? (
-        <Reveal index={4} style={{ marginTop: Space.xxl }}>
+        <Reveal index={5} style={{ marginTop: Space.xxl }}>
           <ReminderRow />
         </Reveal>
       ) : null}

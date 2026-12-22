@@ -59,6 +59,7 @@ It runs on your phone, with nothing to install: sign in with your ChatGPT plan, 
 | **Cravings, not guilt** | « I have a craving » gives a tip and an alternative right away, and a ten-minute Live Activity to ride it out. Trends show which foods and which hours your sugar comes from. |
 | **Coach and morning check-in** | Ask anything: the coach knows your goals, meals, sleep and activity, and can log or fix a meal once you confirm. If you like, it writes a short check-in each morning and a heads-up before your usual craving hour. |
 | **Weekly review** | What went well, what keeps coming back, and what to try next. |
+| **Your recap, like a story** | Every 15 days logged, and at each milestone: your favourite food, your classics, your rhythm, what went well, and a card to share. Never a word about calories or weight. |
 | **Life modules, opt-in** | Sleep, water, mood and blood pressure, plus a private health journal. The coach only hears about what you turned on. |
 | **Health and adaptive energy** | Apple Health and Health Connect: steps, workouts and weight in, meals out. Your budget can follow your activity and, over the weeks, what you really burn. |
 | **Apple Watch, widgets, Live Activity** | Your number on the wrist, the Home Screen and the Lock Screen. Eat again in one tap, dictate a meal from the watch, log a craving from Control Center. |
