@@ -77,12 +77,6 @@ export class ApiError extends Error {
   }
 }
 
-export function normalizeServerUrl(input: string): string {
-  let url = input.trim().replace(/\/+$/, '');
-  if (url && !/^https?:\/\//i.test(url)) url = `http://${url}`;
-  return url;
-}
-
 type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
 async function request<T>(baseUrl: string, token: string | null, method: string, path: string, body?: unknown, timeoutMs = 30_000, send: Fetch = fetch): Promise<T> {

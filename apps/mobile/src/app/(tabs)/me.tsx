@@ -29,6 +29,7 @@ import {
   Volume2,
   Watch,
   Activity,
+  UserRound,
 } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Platform, ScrollView, View } from 'react-native';
@@ -247,21 +248,29 @@ export default function Me() {
   // A server from before the admin view flags its first account as admin: no row there.
   const showAdmin = user.isAdmin && !(requests.error instanceof ApiError && requests.error.status === 404);
 
+  // The first name is optional; on a phone without a server, there's no email to show in its place.
+  const nameless = onPhone && !profile.name;
+  const who = profile.name || (onPhone ? t('me.yourProfile') : user.email);
+
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={{ paddingTop: (Platform.OS === 'ios' ? 0 : insets.top) + Space.md, paddingHorizontal: Space.lg, paddingBottom: insets.bottom + 120, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-      <Pressy onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel={profile.name || user.email}>
+      <Pressy onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel={who}>
         <Row gap={Space.lg} style={{ paddingHorizontal: 4 }}>
           <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: colors.inverted, alignItems: 'center', justifyContent: 'center' }}>
-            <Txt variant="title" color={colors.onInverted} style={{ fontSize: 24 }}>
-              {(profile.name || user.email).slice(0, 1).toUpperCase()}
-            </Txt>
+            {nameless ? (
+              <UserRound size={26} color={colors.onInverted} />
+            ) : (
+              <Txt variant="title" color={colors.onInverted} style={{ fontSize: 24 }}>
+                {who.slice(0, 1).toUpperCase()}
+              </Txt>
+            )}
           </View>
           <View style={{ flex: 1 }}>
             <Txt variant="title" numberOfLines={1} style={{ fontSize: 26 }}>
-              {profile.name || user.email}
+              {who}
             </Txt>
             <Txt tone="secondary" style={{ fontVariant: ['tabular-nums'] }}>
               {t('me.age', { age: ageFromBirthYear(profile.birthYear) })} · {profile.heightCm} cm · {formatNumber(profile.weightKg, locale, 1)} kg
