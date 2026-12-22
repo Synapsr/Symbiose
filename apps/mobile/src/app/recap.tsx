@@ -9,11 +9,12 @@ import Animated, { cancelAnimation, Easing, FadeIn, FadeInDown, FadeOut, useAnim
 import type Svg from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { GradientFill, PAGE_GRADIENTS, RECAP_GRADIENTS, useRecapWords } from '@/components/recap/look';
+import { PAGE_LIGHTS, useRecapWords } from '@/components/recap/look';
 import { RecapPageBody } from '@/components/recap/pages';
 import { RecapCard } from '@/components/recap/recap-card';
 import { Button, IconButton, Txt } from '@/components/ui';
 import { Confetti } from '@/components/ui/celebration';
+import { MOMENT_LIGHTS, Skyline } from '@/components/ui/horizon';
 import { useI18n } from '@/i18n';
 import { feedback } from '@/lib/feedback';
 import { haptics } from '@/lib/haptics';
@@ -53,7 +54,6 @@ export default function RecapScreen() {
         <Story key={recap.id} recap={recap} logged={logged} />
       ) : (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: Space.xxl }}>
-          <GradientFill colors={RECAP_GRADIENTS.every} />
           {query.error ? (
             <Txt color="#FFFFFF" style={{ textAlign: 'center' }}>
               {t(isNetworkError(query.error) ? 'common.offline' : 'recap.failed')}
@@ -90,6 +90,7 @@ function Story({ recap: opened, logged }: { recap: Recap; logged: number | null 
   const { t } = useI18n();
   const api = useApi();
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
   // Told as it was when it opened: a meal sent meanwhile must not change the pages under the finger.
   const [recap] = useState(opened);
   const pages = recapPages(recap);
@@ -144,13 +145,11 @@ function Story({ recap: opened, logged }: { recap: Recap; logged: number | null 
     haptics.tap();
     go(step);
   };
-  const colors = page === 'intro' || page === 'end' ? RECAP_GRADIENTS[recap.kind] : PAGE_GRADIENTS[page];
+  const light = page === 'intro' || page === 'end' ? MOMENT_LIGHTS[recap.kind] : PAGE_LIGHTS[page];
 
   return (
     <View style={{ flex: 1 }}>
-      <Animated.View key={page} entering={FadeIn.duration(280)} exiting={FadeOut.duration(280)} style={StyleSheet.absoluteFill}>
-        <GradientFill colors={colors} />
-      </Animated.View>
+      <Skyline light={light} x={0.14 + (0.72 * index) / Math.max(1, last)} width={width} height={height} />
 
       {/* The taps, under the page: only the last one has something of its own to press. */}
       <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
@@ -176,13 +175,14 @@ function Story({ recap: opened, logged }: { recap: Recap; logged: number | null 
         />
       </View>
 
+      {/* Above the horizon, where the light is the strongest. */}
       <Animated.View
         key={`${page}-body`}
         pointerEvents={page === 'end' ? 'box-none' : 'none'}
         exiting={FadeOut.duration(140)}
-        style={[StyleSheet.absoluteFill, { paddingTop: insets.top + 72, paddingBottom: insets.bottom + Space.xxl, paddingHorizontal: Space.xxl, alignItems: 'center' }]}>
+        style={[StyleSheet.absoluteFill, { paddingTop: insets.top + 72, paddingBottom: page === 'end' ? insets.bottom + Space.xxl : Math.max(insets.bottom + Space.xxl, height * 0.08 + Space.lg), paddingHorizontal: Space.xxl, alignItems: 'center' }]}>
         <View pointerEvents={page === 'end' ? 'box-none' : 'none'} style={{ flex: 1, width: '100%', maxWidth: 460, alignItems: 'center', justifyContent: 'center', gap: Space.lg }}>
-          {page === 'end' ? <End recap={recap} logged={logged} /> : <RecapPageBody page={page} recap={recap} />}
+          {page === 'end' ? <End recap={recap} logged={logged} /> : <RecapPageBody page={page} recap={recap} light={light} />}
         </View>
       </Animated.View>
 
@@ -207,7 +207,7 @@ function End({ recap, logged }: { recap: Recap; logged: number | null }) {
   const capture = useRef<Svg>(null);
   const [sharing, setSharing] = useState(false);
   const [landed, setLanded] = useState(false);
-  const [from, to] = RECAP_GRADIENTS[recap.kind];
+  const light = MOMENT_LIGHTS[recap.kind];
 
   const land = useSharedValue(0);
   useEffect(() => {
@@ -248,14 +248,14 @@ function End({ recap, logged }: { recap: Recap; logged: number | null }) {
             <RecapCard recap={recap} width={cardWidth} />
           </View>
         </Animated.View>
-        {landed ? <Confetti colors={['#FFFFFF', '#FFD066', from, to, '#5FD6B4']} /> : null}
+        {landed ? <Confetti colors={['#FFFFFF', '#FFD066', light.core, light.mid, light.deep]} /> : null}
       </View>
       <Animated.View pointerEvents="none" entering={FadeInDown.delay(420).duration(380)} style={{ alignItems: 'center', gap: 4 }}>
         <Txt variant="title" color="#FFFFFF" style={{ fontSize: 26, lineHeight: 33, textAlign: 'center' }}>
           {t('recap.end.lead')}
         </Txt>
         {logged ? (
-          <Txt variant="accent" color="rgba(255,255,255,0.8)" style={{ fontSize: 18, lineHeight: 24, textAlign: 'center' }}>
+          <Txt variant="accent" color="rgba(255,255,255,0.92)" style={{ fontSize: 18, lineHeight: 24, textAlign: 'center' }}>
             {plural('recap.end.next', daysToNext(logged, RECAP_EVERY))}
           </Txt>
         ) : null}

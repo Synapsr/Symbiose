@@ -8,6 +8,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { AnimatedNumber, Row, Txt } from '@/components/ui';
 import { BOURGEON, bourgeonPath } from '@/components/ui/bourgeon-path';
+import type { HorizonLight } from '@/components/ui/horizon';
 import { useI18n } from '@/i18n';
 import { formatAmount, formatClockTime, formatLiters, formatNumber, formatSleep } from '@/lib/format';
 import type { RecapPage } from '@/lib/recap-logic';
@@ -17,8 +18,12 @@ import { Radius, Space } from '@/theme';
 import { useRecapWords } from './look';
 
 const WHITE = '#FFFFFF';
-const SOFT = 'rgba(255,255,255,0.78)';
-const VEIL = 'rgba(255,255,255,0.16)';
+const SOFT = 'rgba(255,255,255,0.84)';
+const VEIL = 'rgba(255,255,255,0.14)';
+/** A panel of glass over the light, with its thin edge. */
+const GLASS = { backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' } as const;
+/** What is lit glows in the page's colour. */
+const lit = (light: HorizonLight, blur = 18) => ({ backgroundColor: light.core, boxShadow: `0 0 ${blur}px ${light.mid}` });
 
 /** Fewer foods than this isn't variety: it's said another way. */
 const VARIED = 15;
@@ -59,7 +64,7 @@ function Name({ step, children }: { step: number; children: string }) {
 }
 
 /** A number that counts up once its page is in front. */
-function CountUp({ to, fontSize = 112 }: { to: number; fontSize?: number }) {
+function CountUp({ to, light, fontSize = 112 }: { to: number; light: HorizonLight; fontSize?: number }) {
   const { locale } = useI18n();
   const [value, setValue] = useState(0);
   useEffect(() => {
@@ -71,19 +76,19 @@ function CountUp({ to, fontSize = 112 }: { to: number; fontSize?: number }) {
       value={value}
       format={(n) => formatNumber(Math.round(n), locale)}
       color={WHITE}
-      style={{ fontSize, lineHeight: Math.round(fontSize * 1.14), letterSpacing: -3, textAlign: 'center' }}
+      style={{ fontSize, lineHeight: Math.round(fontSize * 1.14), letterSpacing: -4, textAlign: 'center', textShadowColor: light.mid, textShadowRadius: 44 }}
     />
   );
 }
 
-/** A bar of light filling to `share` of its box, upwards or to the right. */
-function Fill({ share, delay = 0, vertical = false, color = WHITE }: { share: number; delay?: number; vertical?: boolean; color?: string }) {
+/** A bar filling to `share` of its box, upwards or to the right; with `light`, it is the one that glows. */
+function Fill({ share, delay = 0, vertical = false, light }: { share: number; delay?: number; vertical?: boolean; light?: HorizonLight }) {
   const p = useSharedValue(0);
   useEffect(() => {
     p.set(withDelay(300 + delay, withTiming(share, { duration: 700, easing: Easing.out(Easing.cubic) })));
   }, [p, share, delay]);
   const style = useAnimatedStyle(() => (vertical ? { height: `${p.value * 100}%` } : { width: `${p.value * 100}%` }));
-  return <Animated.View style={[{ backgroundColor: color, borderRadius: Radius.pill }, vertical ? { width: '100%' } : { height: '100%' }, style]} />;
+  return <Animated.View style={[{ borderRadius: Radius.pill }, light ? lit(light, 26) : { backgroundColor: 'rgba(255,255,255,0.3)' }, vertical ? { width: '100%' } : { height: '100%' }, style]} />;
 }
 
 function Photo({ id, size, radius, empty = VEIL }: { id: string; size: number; radius: number; empty?: string }) {
@@ -122,13 +127,13 @@ function Intro({ recap }: { recap: Recap }) {
   );
 }
 
-function Meals({ recap }: { recap: Recap }) {
+function Meals({ recap, light }: { recap: Recap; light: HorizonLight }) {
   const { t, plural } = useI18n();
   return (
     <>
       <Lead>{t('recap.meals.lead')}</Lead>
       <Animated.View entering={after(1)} style={{ alignItems: 'center' }}>
-        <CountUp to={recap.meals} fontSize={132} />
+        <CountUp to={recap.meals} light={light} fontSize={148} />
         <Txt variant="title" color={WHITE} style={{ fontSize: 34, lineHeight: 41 }}>
           {plural('recap.meals.unit', recap.meals)}
         </Txt>
@@ -140,18 +145,21 @@ function Meals({ recap }: { recap: Recap }) {
 
 function Foods({ recap }: { recap: Recap }) {
   const { t, plural, locale } = useI18n();
-  const [first, ...others] = recap.topFoods;
+  // On a short screen, one food less: the list stays above the light.
+  const short = useWindowDimensions().height < 720;
+  const [first, ...others] = recap.topFoods.slice(0, short ? 4 : undefined);
+  const plate = short ? 116 : 156;
   if (!first) return null;
   return (
     <>
       <Lead>{t('recap.foods.lead')}</Lead>
-      <Animated.View entering={ZoomIn.delay(260).springify().damping(12).stiffness(170)} style={{ width: 156, height: 156, borderRadius: 78, backgroundColor: VEIL, alignItems: 'center', justifyContent: 'center' }}>
-        <Txt style={{ fontSize: 80 }}>{first.emoji || '🍽️'}</Txt>
+      <Animated.View entering={ZoomIn.delay(260).springify().damping(12).stiffness(170)} style={{ width: plate, height: plate, borderRadius: plate / 2, ...GLASS, alignItems: 'center', justifyContent: 'center' }}>
+        <Txt style={{ fontSize: plate / 2 }}>{first.emoji || '🍽️'}</Txt>
       </Animated.View>
       <Name step={2}>{first.name}</Name>
       <Line step={3}>{plural('recap.foods.count', first.count)}</Line>
       {others.length ? (
-        <Animated.View entering={after(5)} style={{ alignSelf: 'stretch', maxWidth: 380, width: '100%', marginHorizontal: 'auto', marginTop: Space.md, padding: Space.lg, gap: Space.md, borderRadius: Radius.lg, borderCurve: 'continuous', backgroundColor: VEIL }}>
+        <Animated.View entering={after(5)} style={{ alignSelf: 'stretch', maxWidth: 380, width: '100%', marginHorizontal: 'auto', marginTop: Space.md, padding: Space.lg, gap: Space.md, borderRadius: Radius.lg, borderCurve: 'continuous', ...GLASS }}>
           <Txt variant="caption" color={SOFT}>
             {t('recap.foods.then')}
           </Txt>
@@ -187,7 +195,7 @@ function Dish({ recap: { dish } }: { recap: Recap }) {
             <Photo id={dish.photoId} size={size} radius={Radius.lg - 8} empty="#E4E1DA" />
           </View>
         ) : (
-          <View style={{ width: 156, height: 156, borderRadius: 78, backgroundColor: VEIL, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 156, height: 156, borderRadius: 78, ...GLASS, alignItems: 'center', justifyContent: 'center' }}>
             <Txt style={{ fontSize: 80 }}>{dish.emoji || '🍽️'}</Txt>
           </View>
         )}
@@ -200,12 +208,12 @@ function Dish({ recap: { dish } }: { recap: Recap }) {
 
 const HOUR_MARKS = [0, 6, 12, 18];
 
-function Rhythm({ recap: { rhythm } }: { recap: Recap }) {
+function Rhythm({ recap: { rhythm }, light }: { recap: Recap; light: HorizonLight }) {
   const { t, locale } = useI18n();
   if (!rhythm) return null;
   const { hours, peakHour, regular } = rhythm;
   const most = Math.max(...hours, 1);
-  const lit = regular ? Number(regular.time.slice(0, 2)) : peakHour;
+  const peak = regular ? Number(regular.time.slice(0, 2)) : peakHour;
   const clock = (time: string) => formatClockTime(time, locale);
   return (
     <>
@@ -218,7 +226,7 @@ function Rhythm({ recap: { rhythm } }: { recap: Recap }) {
           {hours.map((count, hour) => (
             <View key={hour} style={{ flex: 1, height: '100%', justifyContent: 'flex-end' }}>
               {/* An hour without a meal keeps a dot, so the day reads whole. */}
-              {count ? <Fill vertical share={Math.max(0.05, count / most)} delay={hour * 24} color={hour === lit ? WHITE : 'rgba(255,255,255,0.42)'} /> : <View style={{ height: 4, borderRadius: 2, backgroundColor: VEIL }} />}
+              {count ? <Fill vertical share={Math.max(0.05, count / most)} delay={hour * 24} light={hour === peak ? light : undefined} /> : <View style={{ height: 4, borderRadius: 2, backgroundColor: VEIL }} />}
             </View>
           ))}
         </Row>
@@ -237,7 +245,7 @@ function Rhythm({ recap: { rhythm } }: { recap: Recap }) {
   );
 }
 
-function Strength({ recap: { strength } }: { recap: Recap }) {
+function Strength({ recap: { strength }, light }: { recap: Recap; light: HorizonLight }) {
   const { t, nutrient } = useI18n();
   if (!strength) return null;
   const { days, logged, kind } = strength;
@@ -248,12 +256,12 @@ function Strength({ recap: { strength } }: { recap: Recap }) {
       {logged <= MAX_DOTS ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, maxWidth: 10 * 26, marginVertical: Space.md }}>
           {Array.from({ length: logged }, (_, i) => (
-            <Animated.View key={i} entering={ZoomIn.delay(420 + i * 16).duration(240)} style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: i < days ? WHITE : VEIL }} />
+            <Animated.View key={i} entering={ZoomIn.delay(420 + i * 16).duration(240)} style={{ width: 18, height: 18, borderRadius: 9, ...(i < days ? lit(light, 12) : { backgroundColor: VEIL }) }} />
           ))}
         </View>
       ) : (
-        <View style={{ alignSelf: 'stretch', height: 22, borderRadius: Radius.pill, backgroundColor: VEIL, overflow: 'hidden', marginVertical: Space.lg }}>
-          <Fill share={days / logged} />
+        <View style={{ alignSelf: 'stretch', height: 22, borderRadius: Radius.pill, backgroundColor: VEIL, marginVertical: Space.lg }}>
+          <Fill share={days / logged} light={light} />
         </View>
       )}
       <Animated.View entering={after(4)}>
@@ -266,14 +274,14 @@ function Strength({ recap: { strength } }: { recap: Recap }) {
   );
 }
 
-function Shift({ recap: { shift } }: { recap: Recap }) {
+function Shift({ recap: { shift }, light }: { recap: Recap; light: HorizonLight }) {
   const { t, nutrient, locale } = useI18n();
   if (!shift) return null;
   const { before, after: now, since } = shift;
   const most = Math.max(before, now);
   const bars = [
-    { label: t(since === 'start' ? 'recap.shift.start' : 'recap.shift.previous'), amount: before, color: 'rgba(255,255,255,0.45)' },
-    { label: t(since === 'start' ? 'recap.shift.now' : 'recap.shift.this'), amount: now, color: WHITE },
+    { label: t(since === 'start' ? 'recap.shift.start' : 'recap.shift.previous'), amount: before, light: undefined },
+    { label: t(since === 'start' ? 'recap.shift.now' : 'recap.shift.this'), amount: now, light },
   ];
   return (
     <>
@@ -286,8 +294,8 @@ function Shift({ recap: { shift } }: { recap: Recap }) {
               {formatAmount(shift.nutrient, bar.amount, locale)}
             </Txt>
             <View style={{ width: 72, height: 200, justifyContent: 'flex-end' }}>
-              <View style={{ height: '100%', justifyContent: 'flex-end', borderRadius: Radius.md, overflow: 'hidden' }}>
-                <Fill vertical share={Math.max(0.06, bar.amount / most)} delay={300 + i * 300} color={bar.color} />
+              <View style={{ height: '100%', justifyContent: 'flex-end', }}>
+                <Fill vertical share={Math.max(0.06, bar.amount / most)} delay={300 + i * 300} light={bar.light} />
               </View>
             </View>
             <Txt variant="label" color={SOFT}>
@@ -314,7 +322,7 @@ function Beside({ recap }: { recap: Recap }) {
       <Lead>{t('recap.beside.lead')}</Lead>
       <View style={{ alignSelf: 'stretch', gap: Space.md, marginTop: Space.md }}>
         {rows.map((row, i) => (
-          <Animated.View key={row.label} entering={after(1 + i * 1.6)} style={{ flexDirection: 'row', alignItems: 'center', gap: Space.lg, padding: Space.xl, borderRadius: Radius.xl, borderCurve: 'continuous', backgroundColor: VEIL }}>
+          <Animated.View key={row.label} entering={after(1 + i * 1.6)} style={{ flexDirection: 'row', alignItems: 'center', gap: Space.lg, padding: Space.xl, borderRadius: Radius.xl, borderCurve: 'continuous', ...GLASS }}>
             {row.icon}
             <View style={{ flex: 1 }}>
               <Txt variant="display" color={WHITE} numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 44, lineHeight: 52 }}>
@@ -354,22 +362,22 @@ function Photos({ recap }: { recap: Recap }) {
 }
 
 /** Every page but the last, which has its card and its buttons (`app/recap.tsx`). */
-export function RecapPageBody({ page, recap }: { page: Exclude<RecapPage, 'end'>; recap: Recap }) {
+export function RecapPageBody({ page, recap, light }: { page: Exclude<RecapPage, 'end'>; recap: Recap; light: HorizonLight }) {
   switch (page) {
     case 'intro':
       return <Intro recap={recap} />;
     case 'meals':
-      return <Meals recap={recap} />;
+      return <Meals recap={recap} light={light} />;
     case 'foods':
       return <Foods recap={recap} />;
     case 'dish':
       return <Dish recap={recap} />;
     case 'rhythm':
-      return <Rhythm recap={recap} />;
+      return <Rhythm recap={recap} light={light} />;
     case 'strength':
-      return <Strength recap={recap} />;
+      return <Strength recap={recap} light={light} />;
     case 'shift':
-      return <Shift recap={recap} />;
+      return <Shift recap={recap} light={light} />;
     case 'beside':
       return <Beside recap={recap} />;
     case 'photos':
