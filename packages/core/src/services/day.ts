@@ -10,11 +10,14 @@ import {
   foodKey,
   goalNutrient,
   itemNutrients,
+  keepsTarget,
   localHour,
   mealCourses,
+  mealHabits,
   mealTotals,
   NUTRIENT_KEYS,
   roundNutrients,
+  startOfWeek,
   sumNutrients,
   type Craving,
   type DayActivity,
@@ -26,6 +29,7 @@ import {
   type NutrientSource,
   type FoodSuggestion,
   type InsightsActivity,
+  type WeekMarks,
   type Workout,
   type WorkoutType,
 } from '@symbiose/shared';
@@ -133,7 +137,59 @@ export function daySummary(db: Db, userId: string, date: string): DaySummary {
     hydration: profile.trackHydration ? dayHydration(db, userId, profile, date) : null,
     // The day's check-in whatever the switch: « + » shows it, and Today lists it when the pill is off.
     mood: moodOf(db, userId, date),
+    week: weekMarks(db, userId, resolved.row, date),
   };
+}
+
+/** The week around `date`: its days with a meal, each against its own targets (they follow the day's activity). */
+function weekMarks(db: Db, userId: string, row: ReturnType<typeof resolveUser>['row'], date: string): WeekMarks {
+  const from = startOfWeek(date);
+  const to = addDays(from, 6);
+  const profile = row.profile!;
+  const plan = row.plan ?? null;
+  const nutrient = goalNutrient(plan);
+  const eaten = new Map<string, number>();
+  for (const meal of db
+    .select({ localDate: meals.localDate, items: meals.items })
+    .from(meals)
+    .where(and(eq(meals.userId, userId), gte(meals.localDate, from), lte(meals.localDate, to)))
+    .all())
+    eaten.set(meal.localDate, (eaten.get(meal.localDate) ?? 0) + mealTotals(meal.items)[nutrient]);
+  const active = new Map(
+    db
+      .select({ localDate: activity.localDate, activeKcal: activity.activeKcal })
+      .from(activity)
+      .where(and(eq(activity.userId, userId), gte(activity.localDate, from), lte(activity.localDate, to)))
+      .all()
+      .map((r) => [r.localDate, r.activeKcal]),
+  );
+  const sessions = workoutsBetween(db, userId, from, to);
+  // Reads a month of meals: only when the budget follows it.
+  const adaptive = plan?.adaptiveEnergy?.since ? adaptiveEnergyHistory(db, userId, profile, plan, from, to) : null;
+  return {
+    nutrient,
+    days: [...eaten.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, amount]) => {
+      const activeKcal = active.get(day) ?? workoutsKcal(sessions.filter((w) => w.localDate === day));
+      const { targets } = computeTargets(profile, plan, { activeKcal, adaptiveKcal: adaptive?.shiftOn(day) });
+      return { date: day, kept: keepsTarget(targets[nutrient], amount) };
+    }),
+  };
+}
+
+/** The goal's daily average over the same number of days just before `from`: null when too few of them were logged to compare. */
+function previousAverage(db: Db, userId: string, from: string, length: number, nutrient: NutrientKey): InsightsResponse['previous'] {
+  const start = addDays(from, -length);
+  const end = addDays(from, -1);
+  const byDay = new Map<string, number>();
+  for (const meal of db
+    .select({ localDate: meals.localDate, items: meals.items })
+    .from(meals)
+    .where(and(eq(meals.userId, userId), gte(meals.localDate, start), lte(meals.localDate, end)))
+    .all())
+    byDay.set(meal.localDate, (byDay.get(meal.localDate) ?? 0) + mealTotals(meal.items)[nutrient]);
+  if (byDay.size < Math.max(3, length / 3)) return null;
+  const total = [...byDay.values()].reduce((sum, amount) => sum + amount, 0);
+  return { from: start, to: end, loggedDays: byDay.size, average: Math.round((total / byDay.size) * 10) / 10 };
 }
 
 export function computeInsights(db: Db, userId: string, from: string, to: string, options: { hideCalories?: boolean } = {}): InsightsResponse {
@@ -206,8 +262,7 @@ export function computeInsights(db: Db, userId: string, from: string, to: string
       const target = targets[key];
       const entry = adherence.get(key) ?? { kind: target.kind, target: target.value, ok: 0, logged: 0 };
       entry.logged++;
-      const ok = target.kind === 'max' ? totals[key] <= target.value : target.kind === 'min' ? totals[key] >= target.value : Math.abs(totals[key] - target.value) <= target.value * 0.1;
-      if (ok) entry.ok++;
+      if (keepsTarget(target, totals[key])) entry.ok++;
       adherence.set(key, entry);
     }
   }
@@ -285,6 +340,7 @@ export function computeInsights(db: Db, userId: string, from: string, to: string
       daysOk: a.ok,
       daysLogged: a.logged,
     })),
+    previous: previousAverage(db, userId, from, days.length, hero),
     topSources,
     byHour: { nutrient: primary, hours: hours.map((h) => Math.round(h * 10) / 10) },
     cravings: {
@@ -311,7 +367,7 @@ export function computeInsights(db: Db, userId: string, from: string, to: string
   };
 }
 
-/** Foods eaten recently (for one-tap re-logging) and favourite meals. */
+/** Foods eaten recently (for one-tap re-logging), favourite meals and « Comme d'habitude ». */
 export function library(db: Db, userId: string, today: string): LibraryResponse {
   const since = addDays(today, -60);
   const recentMeals = db
@@ -327,10 +383,11 @@ export function library(db: Db, userId: string, today: string): LibraryResponse 
   for (const meal of recentMeals) {
     for (const item of meal.items) {
       const key = foodKey(item.name);
-      const existing = groups.get(key);
-      if (existing) existing.count++;
+      let entry = groups.get(key);
+      if (entry) entry.count++;
       // Without its course: it goes back into any meal.
-      else groups.set(key, { key, item: { ...stripItem(item), id: item.id }, count: 1, lastUsed: meal.eatenAt });
+      else groups.set(key, (entry = { key, item: { ...stripItem(item), id: item.id }, count: 1, lastUsed: meal.eatenAt, byMeal: {} }));
+      entry.byMeal![meal.mealType] = (entry.byMeal![meal.mealType] ?? 0) + 1;
     }
   }
   const favorites = db
@@ -354,5 +411,6 @@ export function library(db: Db, userId: string, today: string): LibraryResponse 
       .sort((a, b) => b.count - a.count || b.lastUsed.localeCompare(a.lastUsed))
       .slice(0, 30),
     favoriteMeals: favoriteMeals.slice(0, 20),
+    habits: mealHabits(recentMeals, today),
   };
 }

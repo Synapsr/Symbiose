@@ -97,6 +97,9 @@ The phone schedules these as local notifications (`expo-notifications`, no push 
 
 Claude is the default and the reference on a server (`ai/claude.ts`): structured outputs, per-task effort, cached system prompts and server-side refusal fallbacks. `AI_PROVIDER` picks another provider (`ai/providers.ts`): they all go through one adapter on the OpenAI Chat Completions API (`ai/openai.ts`), with the same prompts, context, zod schemas and checks (`ai/shared.ts`), a strict JSON schema for structured answers, and the same error codes. A model that can't read photos answers photo meals with `ai_no_vision`; one that can't call tools gets a coach without proposals.
 
+
+**Usual meals.** « Comme d'habitude » offers, in one tap, the meals that keep coming back at the same moment of the day: at least three days over the last six weeks, at least once in the last two. `mealHabits` in `packages/shared` finds them by their foods, since the AI rarely gives a bowl of skyr the same title twice. No AI call.
+
 Every call reports its usage once (`AiUsageListener`): feature, provider, model, tokens, duration and an error code, never who asked or what was said. The server keeps these numbers 13 months for the admin view.
 
 ## Accounts and the admin view
@@ -147,15 +150,16 @@ On a server, all routes except `/health`, `/` and `/api/info` require `Authoriza
 | GET / POST | `/api/me/backup`, `/api/me/restore` | server only: the account as one backup file, and back (`?replace=1` for an account with data) |
 | GET / POST / PUT | `/api/goals`, `/api/goals/draft`, `/api/goals` | current plan, preview a plan from text, save |
 | GET / POST | `/api/meals?date=`, `/api/meals` | a day's meals; log one from a photo (base64 JPEG), text and/or items, or a course of a meal |
-| GET / PATCH / DELETE | `/api/meals/:id` | edit portions, type, favourite… |
+| GET | `/api/meals/history?from=&to=&q=` | meals as light lines for « Historique », or those whose title and foods hold the words of `q` |
+| GET / PATCH / DELETE | `/api/meals/:id` | edit the name, day, time, type, portions, favourite… |
 | POST | `/api/meals/:id/refine`, `/api/meals/:id/duplicate` | AI correction of the whole meal, "eat again" |
 | POST / DELETE | `/api/meals/:id/courses/:courseId/separate`, `/api/meals/:id/courses/:courseId` | a course as a meal of its own, or deleted |
 | POST | `/api/meals/:id/merge` | joins another meal of the day as courses (« Séparer », undone) |
-| GET | `/api/days/:date` | targets, totals, progress, meals, activity, cravings, streak |
+| GET | `/api/days/:date` | targets, totals, progress, meals, activity, cravings, streak, and the week's marks (days logged, goal kept) |
 | GET | `/api/progress?today=` | the streak, its rest days, the milestones reached and the next ones |
 | GET | `/api/report?from=&to=` | everything a period holds, for the PDF report (a year at most) |
 | GET | `/api/glance` | the key numbers for the watch, widgets and Live Activity, and meals to log again |
-| GET | `/api/foods/library`, `/api/foods/barcode/:code` | recents and favourites, Open Food Facts lookup |
+| GET | `/api/foods/library`, `/api/foods/barcode/:code` | recents, favourites and usual meals; Open Food Facts lookup |
 | PUT | `/api/activity` | daily health data from the phone |
 | GET / PUT | `/api/weights` | weight trend, readings from the health store |
 | DELETE | `/api/weights/:date` | a weigh-in taken back; kept aside so the health store's next sync doesn't bring it back |
@@ -168,7 +172,7 @@ On a server, all routes except `/health`, `/` and `/api/info` require `Authoriza
 | GET / POST / PATCH / DELETE | `/api/journal`, `/api/journal/:id` | health journal notes |
 | POST / PATCH | `/api/cravings`, `/api/cravings/:id` | log a craving and get a tip, record the outcome |
 | POST | `/api/cravings/:id/tip/stream` | the tip, streamed |
-| GET / POST | `/api/insights`, `/api/insights/review` | trends, top sources, by-hour distribution; AI review |
+| GET / POST | `/api/insights`, `/api/insights/review` | trends, the goal's average against the period before, top sources, by-hour distribution; AI review |
 | GET / POST / DELETE | `/api/coach/messages`, `/api/coach/messages/stream` | coach conversation, streamed replies |
 | POST | `/api/coach/messages/:id/meal-actions/:index/apply` (or `/dismiss`) | confirm or skip a proposed meal change |
 | GET / PUT | `/api/proactive`, `/api/proactive/settings` | the coming notifications, their settings |

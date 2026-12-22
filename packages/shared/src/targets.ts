@@ -156,6 +156,13 @@ export function progressFor(nutrient: NutrientKey, consumed: number, target: Tar
   return { nutrient, consumed, target, ratio, status };
 }
 
+/** Whether a day's amount keeps a target: under a limit, over a minimum, within 10 % of a goal. */
+export function keepsTarget(target: Target, amount: number): boolean {
+  if (target.kind === 'max') return amount <= target.value;
+  if (target.kind === 'min') return amount >= target.value;
+  return Math.abs(amount - target.value) <= target.value * 0.1;
+}
+
 export function computeProgress(totals: Nutrients, targets: Targets, order: readonly NutrientKey[] = NUTRIENT_KEYS): NutrientProgress[] {
   return order.map((key) => progressFor(key, totals[key], targets[key]));
 }
