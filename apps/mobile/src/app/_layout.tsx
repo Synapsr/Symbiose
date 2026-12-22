@@ -1,4 +1,4 @@
-import { Fraunces_400Regular_Italic, Fraunces_600SemiBold, Fraunces_700Bold, useFonts } from '@expo-google-fonts/fraunces';
+import { FunnelDisplay_400Regular, FunnelDisplay_500Medium, FunnelDisplay_600SemiBold, useFonts } from '@expo-google-fonts/funnel-display';
 import type { Locale } from '@symbiose/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
@@ -51,7 +51,7 @@ function AppNavigator() {
   // The AI chosen on this phone (without a server): the onboarding and Today need it from the first frame.
   const aiLoaded = useAiSettings((s) => s.loaded);
   const loadAi = useAiSettings((s) => s.load);
-  const [fontsLoaded, fontError] = useFonts({ Fraunces_400Regular_Italic, Fraunces_600SemiBold, Fraunces_700Bold });
+  const [fontsLoaded, fontError] = useFonts({ FunnelDisplay_400Regular, FunnelDisplay_500Medium, FunnelDisplay_600SemiBold });
 
   useEffect(() => {
     void loadSettings();

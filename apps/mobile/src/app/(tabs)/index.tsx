@@ -1,4 +1,4 @@
-import { addDays, mealCarbLoad, toLocalDate, type Craving, type JournalEntry, type Meal, type MoodCheckIn, type Workout } from '@symbiose/shared';
+import { addDays, goalNutrient, mealCarbLoad, toLocalDate, type Craving, type JournalEntry, type Meal, type MoodCheckIn, type Workout } from '@symbiose/shared';
 import { router, useFocusEffect } from 'expo-router';
 import { Camera, ChevronRight, CloudOff, Sparkles } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -6,11 +6,13 @@ import { AppState, PanResponder, Platform, RefreshControl, ScrollView, View } fr
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Aura } from '@/components/aura';
 import { CoachLine } from '@/components/coach/coach-line';
 import { JournalRow } from '@/components/journal/journal-row';
 import { RecapInvite } from '@/components/recap/recap-invite';
 import { CravingRow, WorkoutRow } from '@/components/today/day-rows';
-import { EnergyCard, heroNutrient } from '@/components/today/energy-card';
+import { EnergyCard, heroNutrient, useHero } from '@/components/today/energy-card';
+import { Gauge, GAUGE_MAX } from '@/components/today/gauge';
 import { MealCard, PendingMealCard } from '@/components/today/meal-card';
 import { MoodEntry } from '@/components/today/mood-row';
 import { QueuedMealCard } from '@/components/today/queued-meal-card';
@@ -51,7 +53,8 @@ type DayRow =
   | { type: 'mood'; at: number; mood: MoodCheckIn };
 
 /**
- * Today: the status (coach line, hero, one row of modules), then the day's
+ * Today: the status (hero, coach line, one row of modules) in the light of the
+ * nutrient shown, then the day's
  * timeline. Logging happens through the two thumb buttons: 📷 and « + ».
  */
 export default function Today() {
@@ -109,7 +112,8 @@ export default function Today() {
 
   // The previous day stays on screen while the next one loads, never in its place when that load fails.
   const data = day.isPlaceholderData && day.error ? undefined : day.data;
-  const hero = data ? heroNutrient(data, user.plan, hideCalories) : 'kcal';
+  const goal = data ? heroNutrient(data, user.plan, hideCalories) : 'kcal';
+  const hero = useHero(data, user.plan, hideCalories);
   const name = user.profile?.name ?? user.name;
 
   // Horizontal swipe on the header moves between days. A swipe that starts on the hero card turns
@@ -160,6 +164,8 @@ export default function Today() {
             }}
           />
         }>
+        {/* Inside the page, not behind it: iOS looks for the scroll view first (scroll to top, the tab bar that shrinks). */}
+        <Aura nutrients={hero.views.length ? hero.views.map((view) => view.key) : [goalNutrient(user.plan, hideCalories)]} position={hero.position} top={Platform.OS === 'ios' ? -insets.top : 0} inset={Space.lg} />
         <View {...pan.panHandlers} onTouchStartCapture={() => (touchOnCard = false)} style={{ gap: Space.lg }}>
           <Reveal index={0} instant={!animate} style={{ gap: Space.lg }}>
             <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', paddingHorizontal: 4 }}>
@@ -167,7 +173,7 @@ export default function Today() {
                 <Txt variant="overline" tone="secondary">
                   {new Date(`${date}T12:00:00`).toLocaleDateString(locale === 'fr' ? 'fr-FR' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' })}
                 </Txt>
-                <Txt variant="title" numberOfLines={2}>
+                <Txt variant="title" numberOfLines={2} style={{ fontSize: 28, lineHeight: 34 }}>
                   {isToday ? greeting(t, name) : dayName.charAt(0).toUpperCase() + dayName.slice(1)}
                 </Txt>
               </View>
@@ -176,24 +182,24 @@ export default function Today() {
             <WeekStrip selected={date} today={today} marks={data?.week} onSelect={setSelected} />
           </Reveal>
 
-          <Reveal index={1} instant={!animate} style={{ gap: Space.md }}>
+          <Reveal index={1} instant={!animate} style={{ gap: Space.lg }}>
             {data ? (
               <>
-                {/* The day line speaks about the goal, whatever page the card below is turned to. */}
-                <CoachLine
-                  date={date}
-                  fallback={good ? t(`reward.goodDay.${good.kind}`, { nutrient: nutrient(good.nutrient).toLowerCase() }) : dayVoice(data, hero, t, nutrient, locale, !isToday)}
-                  celebrate={Boolean(good)}
-                />
-                <View>
+                <View style={{ marginTop: -Space.sm }}>
                   <View onTouchStart={() => (touchOnCard = true)}>
-                    <EnergyCard day={data} plan={user.plan} hideCalories={hideCalories} glow={isToday ? glow : undefined} hint={isToday} />
+                    <EnergyCard hero={hero} glow={isToday ? glow : undefined} hint={isToday} />
                   </View>
                   {queued.length ? <WaitingNote count={queued.length} /> : null}
                 </View>
+                {/* The day line speaks about the goal, whatever nutrient the gauge is turned to. */}
+                <CoachLine
+                  date={date}
+                  fallback={good ? t(`reward.goodDay.${good.kind}`, { nutrient: nutrient(good.nutrient).toLowerCase() }) : dayVoice(data, goal, t, nutrient, locale, !isToday)}
+                  celebrate={Boolean(good)}
+                />
                 {/* On a phone without a server: no AI yet, or meals waiting for it. */}
                 {isToday ? <AiNotice waitingForAi={outbox.some((entry) => entry.waitingFor === 'ai')} /> : null}
-                {/* Day 1, or a new morning: the invitation comes right under the hero. */}
+                {/* Day 1, or a new morning: the invitation comes right under the day line. */}
                 {empty && isToday ? <Invite date={date} /> : null}
                 {isToday ? <RecapInvite today={today} /> : null}
                 {isToday && data.date === today && !pending.length && !queued.length ? <UsualMeal today={today} meals={meals} /> : null}
@@ -220,8 +226,10 @@ export default function Today() {
               </Card>
             ) : (
               <>
-                <Skeleton width="70%" height={22} radius={Radius.sm} />
-                <Skeleton width="100%" height={168} radius={Radius.xl} />
+                <View style={{ alignItems: 'center' }}>
+                  <Gauge ratios={[0]} colors={[colors.accent]} position={hero.position} size={GAUGE_MAX} />
+                </View>
+                <Skeleton width="100%" height={104} radius={Radius.xl} />
                 <Skeleton width="100%" height={46} radius={Radius.pill} />
               </>
             )}
@@ -268,7 +276,7 @@ export default function Today() {
         </Reveal>
       </ScrollView>
 
-      <ThumbZone date={date} bottom={thumbBottom} invite={empty && isToday} side={leftHanded ? 'left' : 'right'} />
+      <ThumbZone date={date} bottom={thumbBottom} invite={empty && isToday} side={leftHanded ? 'left' : 'right'} light={hero.views[hero.index]?.tint ?? colors.accent} />
     </View>
   );
 }

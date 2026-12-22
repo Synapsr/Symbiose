@@ -141,7 +141,7 @@ export default function MilestoneScreen() {
         <Animated.View entering={ZoomIn.delay(LAND + 60).springify().damping(18).stiffness(220)}>
           <Row gap={6} style={{ backgroundColor: colors.warningSoft, borderRadius: 999, paddingVertical: 6, paddingHorizontal: Space.md }}>
             <Sparkles size={14} color={colors.warning} fill={colors.warning} />
-            <Txt variant="label" color={colors.warning} style={{ fontWeight: '700' }}>
+            <Txt variant="label" color={colors.warning}>
               {t('milestone.new')}
             </Txt>
           </Row>

@@ -4,7 +4,7 @@ const formatters = new Map<string, Intl.NumberFormat>();
 
 /**
  * "1 880", "2,5". French groups thousands with a narrow no-break space
- * (U+202F) that Fraunces barely draws, so it becomes a regular no-break space.
+ * (U+202F) that Funnel Display lacks, so it becomes a regular no-break space.
  */
 export function formatNumber(value: number, locale: Locale, decimals = 0): string {
   const key = `${locale}:${decimals}`;

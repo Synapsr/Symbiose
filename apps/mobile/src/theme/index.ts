@@ -1,14 +1,18 @@
 import type { NutrientKey, Verdict } from '@symbiose/shared';
-import { Platform, useColorScheme } from 'react-native';
+import { useColorScheme } from 'react-native';
 
 const light = {
-  bg: '#F5F4F0',
+  bg: '#F2F5F5',
   surface: '#FFFFFF',
-  surface2: '#EDECE7',
-  text: '#111111',
-  text2: '#6E6E73',
-  text3: '#A1A1A6',
-  border: 'rgba(0,0,0,0.07)',
+  surface2: '#E7ECEC',
+  /** A surface that lets the light of Today through (`Aura`). */
+  glass: 'rgba(255,255,255,0.78)',
+  text: '#0B1214',
+  text2: '#535F63',
+  text3: '#8B979A',
+  /** What is still to fill on a gauge, a ring or a bar. */
+  track: 'rgba(11,18,20,0.12)',
+  border: 'rgba(11,18,20,0.07)',
   /** What is alive: progress, rings, focus, success. Plain actions use the ink (`inverted`). */
   accent: '#0F7663',
   /** Accent-coloured text and small glyphs. The same value as `accent`, which passes AA on every surface. */
@@ -19,28 +23,30 @@ const light = {
   warning: '#E8890C',
   warningSoft: '#FCEFD9',
   danger: '#E5484D',
-  inverted: '#111111',
+  inverted: '#0B1214',
   onInverted: '#FFFFFF',
   overlay: 'rgba(0,0,0,0.4)',
 };
 
 const dark: typeof light = {
-  bg: '#0A0A0B',
-  surface: '#161618',
-  surface2: '#222225',
-  text: '#F5F5F3',
-  text2: '#9A9AA0',
-  text3: '#5F5F66',
+  bg: '#06090A',
+  surface: '#111617',
+  surface2: '#1D2425',
+  glass: 'rgba(255,255,255,0.07)',
+  text: '#F1F6F5',
+  text2: '#96A3A5',
+  text3: '#5C696C',
+  track: 'rgba(255,255,255,0.15)',
   border: 'rgba(255,255,255,0.08)',
   accent: '#5FD6B4',
   accentText: '#5FD6B4',
   accentSoft: '#122C27',
-  onAccent: '#0A0A0B',
+  onAccent: '#06090A',
   warning: '#FFB224',
   warningSoft: '#3A2A0E',
   danger: '#FF6369',
-  inverted: '#F5F5F3',
-  onInverted: '#0A0A0B',
+  inverted: '#F1F6F5',
+  onInverted: '#06090A',
   overlay: 'rgba(0,0,0,0.6)',
 };
 
@@ -62,6 +68,30 @@ export const NUTRIENT_COLORS: Record<NutrientKey, string> = {
   sodium: '#9B7CF4',
 };
 
+/** The same colours as light in the dark, where the gauge and its aura glow. */
+const NUTRIENT_LIGHTS: Record<NutrientKey, string> = {
+  kcal: dark.accent,
+  protein: '#FF8A6B',
+  carbs: '#FFC350',
+  fat: '#6FA5FF',
+  sugar: '#FF8CC4',
+  addedSugar: '#FF5FA8',
+  satFat: '#9DBBF2',
+  fiber: '#5CD69A',
+  sodium: '#B39AFF',
+};
+
+/** A nutrient on Today's gauge: calories wear the accent, and every colour turns to light in the dark. */
+export function nutrientLight(key: NutrientKey, scheme: 'light' | 'dark'): string {
+  if (scheme === 'dark') return NUTRIENT_LIGHTS[key];
+  return key === 'kcal' ? light.accent : NUTRIENT_COLORS[key];
+}
+
+/** The second light of the aura, across from the nutrient's: the brand's green, or blue next to a green. */
+export function auraPartner(key: NutrientKey): string {
+  return key === 'kcal' || key === 'fiber' ? '#4F8EF7' : '#1FB896';
+}
+
 /** The opt-in life modules. Mood colours live with the faces (`mood-face.tsx`). */
 export const LIFE_COLORS = {
   water: '#3E9FE0',
@@ -72,12 +102,17 @@ export const Space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 }
 export const Radius = { sm: 12, md: 16, lg: 22, xl: 28, pill: 999 } as const;
 
 export const Fonts = {
-  /** Fraunces: a soft, organic serif that gives titles and big numbers their character. */
-  display: 'Fraunces_700Bold',
-  title: 'Fraunces_600SemiBold',
-  accent: 'Fraunces_400Regular_Italic',
-  /** Friendly rounded digits for small numbers (SF Pro Rounded on iOS). */
-  rounded: Platform.select({ ios: 'ui-rounded', web: 'ui-rounded, system-ui, sans-serif', default: undefined }),
+  /**
+   * Funnel Display: a drawn, slightly technical grotesk for titles, labels and
+   * numbers (its figures all have the same width). Text to read stays in the
+   * system's font. Each weight is its own font: never add a `fontWeight`.
+   */
+  display: 'FunnelDisplay_600SemiBold',
+  title: 'FunnelDisplay_600SemiBold',
+  /** The gauge's number: lighter, because it is huge. */
+  gauge: 'FunnelDisplay_500Medium',
+  /** The coach's voice. */
+  accent: 'FunnelDisplay_400Regular',
 };
 
 /** Motion tokens: one spring for touch, one curve for data. */
@@ -89,13 +124,13 @@ export const Motion = {
 } as const;
 
 export function useTheme() {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const scheme: 'light' | 'dark' = useColorScheme() === 'dark' ? 'dark' : 'light';
   const colors = scheme === 'dark' ? dark : light;
   // Soft layered shadows in light mode; a hairline in dark mode where shadows vanish.
   const elevation =
     scheme === 'dark'
       ? { borderWidth: 1, borderColor: colors.border }
-      : { boxShadow: '0 1px 2px rgba(17,17,17,0.04), 0 6px 20px rgba(17,17,17,0.05)' };
+      : { boxShadow: '0 1px 2px rgba(11,18,20,0.04), 0 8px 24px rgba(11,18,20,0.05)' };
   const imageOutline = { borderWidth: 1, borderColor: scheme === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)' };
   return { scheme, colors, elevation, imageOutline };
 }

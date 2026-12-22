@@ -44,18 +44,19 @@ export function WeekStrip({ selected, today, marks, onSelect }: { selected: stri
             accessibilityLabel={label}
             accessibilityState={{ selected: isSelected, disabled: future }}
             style={{
-              width: 40,
+              flex: 1,
+              maxWidth: 42,
               height: 58,
-              borderRadius: Radius.md,
+              borderRadius: Radius.pill,
               alignItems: 'center',
               justifyContent: 'center',
               gap: 2,
               backgroundColor: isSelected ? colors.inverted : 'transparent',
             }}>
-            <Txt variant="caption" style={{ fontSize: 11, fontWeight: '600' }} color={isSelected ? colors.onInverted : isToday ? colors.accentText : colors.text3}>
+            <Txt variant="caption" style={{ fontSize: 11, fontWeight: '500' }} color={isSelected ? colors.onInverted : isToday ? colors.accentText : colors.text3}>
               {weekdayInitial(day, locale)}
             </Txt>
-            <Txt variant="label" style={{ fontSize: 16, fontWeight: '700' }} color={isSelected ? colors.onInverted : isToday ? colors.accentText : colors.text}>
+            <Txt variant="label" style={{ fontSize: 16 }} color={isSelected ? colors.onInverted : isToday ? colors.accentText : colors.text}>
               {dayOfMonth(day)}
             </Txt>
             <View

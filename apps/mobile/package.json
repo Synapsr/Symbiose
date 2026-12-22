@@ -4,7 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@bacons/apple-targets": "^5.0.0",
-    "@expo-google-fonts/fraunces": "^0.4.1",
+    "@expo-google-fonts/funnel-display": "^0.4.1",
     "@expo/ui": "~58.0.26",
     "@kingstinct/react-native-healthkit": "^16.2.0",
     "@symbiose/core": "workspace:*",

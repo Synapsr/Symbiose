@@ -1029,9 +1029,9 @@ export const en: Record<TranslationKey, string> = {
   // Hero swipe: Today's card turns like pages
   'hero.a11y': 'Your day',
   'hero.page': '{n} of {count}',
-  // Hero rings: what the small rings under Today's ring show (long press on the card)
+  // Hero rings: what the small rings under Today's gauge show (long press on the card)
   'heroRings.title': 'Your rings',
-  'heroRings.subtitle': 'What you want to see at a glance under the big ring. Up to {max}.',
+  'heroRings.subtitle': 'What you want to see at a glance under the gauge. Up to {max}.',
   'heroRings.goal': 'Your goal, always shown',
   'heroRings.reset': 'Back to the simple view',
   'heroRings.about.kcal': 'The day’s energy',

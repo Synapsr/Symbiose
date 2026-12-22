@@ -53,7 +53,7 @@ export function ShareCard({ ref, family, value, unit, date, width }: { ref?: Ref
       <G transform="translate(92 92) scale(0.95)">
         <Path d={LOGO} fill="#FFFFFF" />
       </G>
-      <Text x={210} y={162} fill="#FFFFFF" fontSize={60} fontFamily={Fonts.title} fontWeight="600">
+      <Text x={210} y={162} fill="#FFFFFF" fontSize={60} fontFamily={Fonts.title}>
         Symbiose
       </Text>
 
@@ -63,16 +63,16 @@ export function ShareCard({ ref, family, value, unit, date, width }: { ref?: Ref
         ))}
       </G>
 
-      <Text x={CARD.width / 2} y={900} fill="#FFFFFF" fontSize={value >= 1000 ? 280 : 340} fontFamily={Fonts.display} fontWeight="700" textAnchor="middle">
+      <Text x={CARD.width / 2} y={900} fill="#FFFFFF" fontSize={value >= 1000 ? 280 : 340} fontFamily={Fonts.display} textAnchor="middle">
         {String(value)}
       </Text>
-      <Text x={CARD.width / 2} y={1000} fill="#FFFFFF" fontSize={76} fontFamily={Fonts.title} fontWeight="600" textAnchor="middle">
+      <Text x={CARD.width / 2} y={1000} fill="#FFFFFF" fontSize={76} fontFamily={Fonts.title} textAnchor="middle">
         {unit}
       </Text>
-      <Text x={CARD.width / 2} y={1078} fill="#FFFFFF" fillOpacity={0.75} fontSize={42} fontFamily={Fonts.accent} fontStyle="italic" textAnchor="middle">
+      <Text x={CARD.width / 2} y={1078} fill="#FFFFFF" fillOpacity={0.75} fontSize={42} fontFamily={Fonts.accent} textAnchor="middle">
         {date}
       </Text>
-      <Text x={CARD.width / 2} y={1272} fill="#FFFFFF" fillOpacity={0.7} fontSize={34} letterSpacing={2} textAnchor="middle">
+      <Text x={CARD.width / 2} y={1272} fill="#FFFFFF" fillOpacity={0.7} fontSize={34} fontFamily={Fonts.accent} letterSpacing={2} textAnchor="middle">
         symbiose.synapsr.io
       </Text>
     </Svg>

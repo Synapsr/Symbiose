@@ -4,7 +4,7 @@ import { Platform, TextInput, View } from 'react-native';
 import { Chip, IconButton, Row, Txt, webInput } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { formatNumber } from '@/lib/format';
-import { Radius, Space, useTheme } from '@/theme';
+import { Fonts, Radius, Space, useTheme } from '@/theme';
 
 const step = (grams: number) => (grams < 50 ? 5 : grams < 300 ? 10 : 25);
 
@@ -26,7 +26,7 @@ export function PortionStepper({ grams, base, onChange }: { grams: number; base:
             onChangeText={(text) => set(Number(text.replace(/[^0-9]/g, '')) || 0)}
             keyboardType="number-pad"
             selectTextOnFocus
-            style={[{ fontSize: 32, fontWeight: '800', color: colors.text, minWidth: 70, textAlign: 'center', fontVariant: ['tabular-nums'], padding: 0 }, webInput, WEB_WIDTH]}
+            style={[{ fontSize: 34, fontFamily: Fonts.display, letterSpacing: -1, color: colors.text, minWidth: 70, textAlign: 'center', padding: 0 }, webInput, WEB_WIDTH]}
           />
           <Txt tone="secondary">g</Txt>
         </Row>

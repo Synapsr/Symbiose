@@ -47,25 +47,25 @@ export function RecapCard({ ref, recap, width }: { ref?: Ref<Svg>; recap: Recap;
       <G transform="translate(92 92) scale(0.95)">
         <Path d={LOGO} fill="#FFFFFF" />
       </G>
-      <Text x={210} y={162} fill="#FFFFFF" fontSize={60} fontFamily={Fonts.title} fontWeight="600">
+      <Text x={210} y={162} fill="#FFFFFF" fontSize={60} fontFamily={Fonts.title}>
         Symbiose
       </Text>
 
       {title.map((line, i) => (
-        <Text key={line} x={LEFT} y={352 + i * 112} fill="#FFFFFF" fontSize={104} fontFamily={Fonts.display} fontWeight="700">
+        <Text key={line} x={LEFT} y={352 + i * 112} fill="#FFFFFF" fontSize={104} fontFamily={Fonts.display}>
           {line}
         </Text>
       ))}
-      <Text x={LEFT} y={dates} fill="#FFFFFF" fillOpacity={0.8} fontSize={44} fontFamily={Fonts.accent} fontStyle="italic">
+      <Text x={LEFT} y={dates} fill="#FFFFFF" fillOpacity={0.8} fontSize={44} fontFamily={Fonts.accent}>
         {words.dates(recap)}
       </Text>
 
       {stats.map(({ stat, value }, i) => (
         <G key={stat}>
-          <Text x={COLUMN - 28} y={figures + i * 108} fill="#FFFFFF" fontSize={96} fontFamily={Fonts.display} fontWeight="700" textAnchor="end">
+          <Text x={COLUMN - 28} y={figures + i * 108} fill="#FFFFFF" fontSize={96} fontFamily={Fonts.display} textAnchor="end">
             {formatNumber(value, locale)}
           </Text>
-          <Text x={COLUMN} y={figures - 6 + i * 108} fill="#FFFFFF" fillOpacity={0.92} fontSize={48} fontFamily={Fonts.title} fontWeight="600">
+          <Text x={COLUMN} y={figures - 6 + i * 108} fill="#FFFFFF" fillOpacity={0.92} fontSize={48} fontFamily={Fonts.title}>
             {plural(`recap.card.${stat}`, value)}
           </Text>
         </G>
@@ -73,16 +73,16 @@ export function RecapCard({ ref, recap, width }: { ref?: Ref<Svg>; recap: Recap;
 
       {favourite ? (
         <G>
-          <Text x={LEFT} y={1122} fill="#FFFFFF" fillOpacity={0.8} fontSize={40} fontFamily={Fonts.accent} fontStyle="italic">
+          <Text x={LEFT} y={1122} fill="#FFFFFF" fillOpacity={0.8} fontSize={40} fontFamily={Fonts.accent}>
             {t('recap.card.favourite')}
           </Text>
           {/* A long name gets smaller rather than cut. */}
-          <Text x={LEFT} y={1190} fill="#FFFFFF" fontSize={Math.min(64, 1500 / favourite.length)} fontFamily={Fonts.title} fontWeight="600">
+          <Text x={LEFT} y={1190} fill="#FFFFFF" fontSize={Math.min(64, 1500 / favourite.length)} fontFamily={Fonts.title}>
             {favourite}
           </Text>
         </G>
       ) : null}
-      <Text x={CARD.width / 2} y={1282} fill="#FFFFFF" fillOpacity={0.7} fontSize={34} letterSpacing={2} textAnchor="middle">
+      <Text x={CARD.width / 2} y={1282} fill="#FFFFFF" fillOpacity={0.7} fontSize={34} fontFamily={Fonts.accent} letterSpacing={2} textAnchor="middle">
         symbiose.synapsr.io
       </Text>
     </Svg>

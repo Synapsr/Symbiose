@@ -275,7 +275,7 @@ If Symbiose helps you eat the way you want, a star helps other people find it.
 
 ## Credits
 
-Built with [Expo](https://expo.dev), [React Native](https://reactnative.dev), [Hono](https://hono.dev), [Drizzle](https://orm.drizzle.team) and SQLite. Food data from [Open Food Facts](https://world.openfoodfacts.org), set in [Fraunces](https://github.com/undercasetype/Fraunces). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Built with [Expo](https://expo.dev), [React Native](https://reactnative.dev), [Hono](https://hono.dev), [Drizzle](https://orm.drizzle.team) and SQLite. Food data from [Open Food Facts](https://world.openfoodfacts.org), set in [Funnel Display](https://github.com/Dicotype/Funnel). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License
 

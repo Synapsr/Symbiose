@@ -19,7 +19,7 @@ importers:
       '@bacons/apple-targets':
         specifier: ^5.0.0
         version: 5.0.0(expo@58.0.22)(typescript@6.0.3)
-      '@expo-google-fonts/fraunces':
+      '@expo-google-fonts/funnel-display':
         specifier: ^0.4.1
         version: 0.4.1
       '@expo/ui':
@@ -1074,8 +1074,8 @@ packages:
     resolution: {integrity: sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
-  '@expo-google-fonts/fraunces@0.4.1':
-    resolution: {integrity: sha512-gYc9P92ObyWvz1rWPOeWSvVKyBFIuA8hgOdhvo4DSiPBaWLbFA6v8uLIEIBwW+0oWTlXbBzjeBReHQI2H7UNjQ==}
+  '@expo-google-fonts/funnel-display@0.4.1':
+    resolution: {integrity: sha512-147RN7fhwx8pNoJxUbXgZfnMxvRXfBG9fdZM4Xqg1DQ2XgqYWQ5cu29KDA9ObDFYRmaPUBwlJ2FgV3/IMBnYPg==}
 
   '@expo-google-fonts/material-symbols@0.4.52':
     resolution: {integrity: sha512-iC9GRpj7WV0GENbHTYPtJqGjyy/7yI3soG9SrKTY1ta19cbMZm2HA0nUdIK8d6OD9uv1BZHAh3Zn/UWV57IeWg==}
@@ -6186,7 +6186,7 @@ snapshots:
       '@eslint/core': 0.17.0
       levn: 0.4.1
 
-  '@expo-google-fonts/fraunces@0.4.1': {}
+  '@expo-google-fonts/funnel-display@0.4.1': {}
 
   '@expo-google-fonts/material-symbols@0.4.52': {}
 
