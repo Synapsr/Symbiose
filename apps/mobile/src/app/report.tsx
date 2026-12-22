@@ -131,7 +131,7 @@ export default function ReportScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView contentContainerStyle={{ padding: Space.lg, paddingTop: Space.xl, paddingBottom: Space.xxl, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
+      <ScrollView contentContainerStyle={{ padding: Space.lg, paddingTop: (Platform.OS === 'ios' ? 0 : insets.top) + Space.xl, paddingBottom: Space.xxl, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
         <Row style={{ justifyContent: 'space-between', paddingHorizontal: 4 }}>
           <Txt variant="title">{t('report.title')}</Txt>
           <IconButton label={t('common.close')} icon={<X size={20} color={colors.text} />} onPress={dismiss} />

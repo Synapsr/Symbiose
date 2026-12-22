@@ -2,7 +2,7 @@ import type { Recap } from '@symbiose/shared';
 import { Image } from 'expo-image';
 import { Activity, GlassWater, Sparkles } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { Platform, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withDelay, withTiming, ZoomIn } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
@@ -65,6 +65,8 @@ function Name({ step, children }: { step: number; children: string }) {
 
 /** How far a number's glow goes. An iPhone cuts it at the text's own box, so the box is made larger by as much, without taking more room. */
 const GLOW = 44;
+/** Android cuts it at the characters instead: a space on each side gives it the room. */
+const GLOW_SPACE = Platform.OS === 'android' ? '\u00A0' : '';
 
 /** A number that counts up once its page is in front. */
 function CountUp({ to, light, fontSize = 112 }: { to: number; light: HorizonLight; fontSize?: number }) {
@@ -77,7 +79,7 @@ function CountUp({ to, light, fontSize = 112 }: { to: number; light: HorizonLigh
   return (
     <AnimatedNumber
       value={value}
-      format={(n) => formatNumber(Math.round(n), locale)}
+      format={(n) => `${GLOW_SPACE}${formatNumber(Math.round(n), locale)}${GLOW_SPACE}`}
       color={WHITE}
       style={{ fontSize, lineHeight: Math.round(fontSize * 1.14), letterSpacing: -4, textAlign: 'center', textShadowColor: light.mid, textShadowRadius: GLOW, textShadowOffset: { width: 0, height: 0 }, padding: GLOW * 1.5, margin: -GLOW * 1.5 }}
     />
@@ -136,7 +138,7 @@ function Meals({ recap, light }: { recap: Recap; light: HorizonLight }) {
     <>
       <Lead>{t('recap.meals.lead')}</Lead>
       <Animated.View entering={after(1)} style={{ alignItems: 'center' }}>
-        <CountUp to={recap.meals} light={light} fontSize={148} />
+        <CountUp to={recap.meals} light={light} fontSize={recap.meals < 1000 ? 148 : 104} />
         <Txt variant="title" color={WHITE} style={{ fontSize: 34, lineHeight: 41 }}>
           {plural('recap.meals.unit', recap.meals)}
         </Txt>

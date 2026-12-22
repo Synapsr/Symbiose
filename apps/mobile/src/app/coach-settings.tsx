@@ -1,4 +1,4 @@
-import { ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CoachSettings } from '@/components/settings/coach-settings';
@@ -12,7 +12,7 @@ export default function CoachSettingsScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: Space.lg, paddingTop: Space.xxl, paddingBottom: insets.bottom + Space.xxl, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: Space.lg, paddingTop: (Platform.OS === 'ios' ? 0 : insets.top) + Space.xxl, paddingBottom: insets.bottom + Space.xxl, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
       <View style={{ paddingHorizontal: 4, marginBottom: Space.xl }}>
         <Txt variant="title">{t('coach.settings')}</Txt>
       </View>

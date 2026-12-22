@@ -2,7 +2,7 @@ import { MAX_REST_DAYS, type FamilyProgress, type Milestone, type ProgressSummar
 import { router } from 'expo-router';
 import { Bell, ChevronRight, Flame, Shield, X } from 'lucide-react-native';
 import { Fragment } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DayDot } from '@/components/progress/day-dot';
@@ -35,7 +35,7 @@ export default function Progress() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.bg }}
-      contentContainerStyle={{ padding: Space.lg, paddingTop: Space.xl, paddingBottom: insets.bottom + Space.xxxl, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
+      contentContainerStyle={{ padding: Space.lg, paddingTop: (Platform.OS === 'ios' ? 0 : insets.top) + Space.xl, paddingBottom: insets.bottom + Space.xxxl, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
       <Row style={{ justifyContent: 'space-between', paddingHorizontal: 4, marginBottom: Space.lg }}>
         <Txt variant="title">{t('progress.title')}</Txt>
         <IconButton label={t('common.close')} icon={<X size={20} color={colors.text} />} onPress={dismiss} />
