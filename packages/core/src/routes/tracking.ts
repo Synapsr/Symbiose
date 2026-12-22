@@ -14,6 +14,7 @@ import {
   type InsightsResponse,
   type LibraryResponse,
   type ProgressSummary,
+  type Recap,
   type WeeklyReview,
   type WeeklyReviewState,
   type WeightTrend,
@@ -33,6 +34,7 @@ import { newId } from '../ids';
 import { computeInsights, daySummary, library, toActivity, toCraving } from '../services/day';
 import { lookupBarcode } from '../services/openfoodfacts';
 import { progressFor } from '../services/progress';
+import { recapFor } from '../services/recap';
 import { resolveUser } from '../services/users';
 import { lifeBrief } from '../services/life';
 import { generateReview, weeklyReviewState } from '../services/review';
@@ -62,6 +64,13 @@ export function trackingRoutes({ db, ai, photos, fetch: fetchImpl, auth }: Deps)
   /** « Ta progression »: the streak, its rest days, the milestones reached and the next ones. */
   app.get('/progress', validate('query', z.object({ today: LocalDateSchema.optional() })), (c) => {
     return c.json<ProgressSummary>(progressFor(db, c.get('userId'), c.req.valid('query').today ?? toLocalDate()));
+  });
+
+  /** « Ta rétro »: one of the recaps listed by `/progress`. */
+  app.get('/recaps/:id', validate('query', z.object({ today: LocalDateSchema.optional() })), (c) => {
+    const recap = recapFor(db, c.get('userId'), c.req.param('id'), c.req.valid('query').today ?? toLocalDate());
+    if (!recap) throw notFound('Recap');
+    return c.json<Recap>(recap);
   });
 
   app.get('/foods/library', validate('query', z.object({ today: LocalDateSchema.optional() })), (c) => {

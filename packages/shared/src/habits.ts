@@ -43,19 +43,36 @@ export function mealLikeness(a: string[], b: string[]): number {
   return (2 * shared) / (a.length + b.length);
 }
 
+export interface AlikeMeals {
+  /** The first one met: the latest, when the meals come newest first. */
+  meal: Meal;
+  foods: string[];
+  days: Set<string>;
+  /** The first photo met among them. */
+  photoId: string | null;
+}
+
+/** Meals of the same moment of the day made of the same foods, together. Pass them newest first: each group is then named after its latest. */
+export function alikeMeals(meals: readonly Meal[]): AlikeMeals[] {
+  const groups: AlikeMeals[] = [];
+  for (const meal of meals) {
+    const foods = foodsOf(meal);
+    const group = groups.find((g) => g.meal.mealType === meal.mealType && mealLikeness(g.foods, foods) >= HABIT.alike);
+    if (group) {
+      group.days.add(meal.localDate);
+      group.photoId ??= meal.photoId;
+    } else groups.push({ meal, foods, days: new Set([meal.localDate]), photoId: meal.photoId });
+  }
+  return groups;
+}
+
 /** The habits as of `today`, the most frequent first; each with its latest meal, ready to be logged again. */
 export function mealHabits(meals: readonly Meal[], today: string): MealHabit[] {
   const since = addDays(today, -HABIT.days);
   const recent = meals.filter((m) => m.items.length && m.localDate >= since && m.localDate <= today).sort((a, b) => Date.parse(b.eatenAt) - Date.parse(a.eatenAt));
   const daysWith: Partial<Record<MealType, Set<string>>> = {};
-  const groups: { meal: Meal; foods: string[]; days: Set<string> }[] = [];
-  for (const meal of recent) {
-    (daysWith[meal.mealType] ??= new Set()).add(meal.localDate);
-    const foods = foodsOf(meal);
-    const group = groups.find((g) => g.meal.mealType === meal.mealType && mealLikeness(g.foods, foods) >= HABIT.alike);
-    if (group) group.days.add(meal.localDate);
-    else groups.push({ meal, foods, days: new Set([meal.localDate]) });
-  }
+  for (const meal of recent) (daysWith[meal.mealType] ??= new Set()).add(meal.localDate);
+  const groups = alikeMeals(recent);
   const fresh = addDays(today, -HABIT.freshDays);
   const taken: Partial<Record<MealType, number>> = {};
   return groups

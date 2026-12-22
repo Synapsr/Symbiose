@@ -1,4 +1,5 @@
 import { addDays } from './dates';
+import { recapRefs, type RecapRef } from './recap';
 
 /**
  * Progress: the streak, its rest days and the milestones, from the days with
@@ -75,6 +76,8 @@ export interface ProgressSummary {
   families: FamilyProgress[];
   /** The milestones reached, the most recent first. */
   reached: Milestone[];
+  /** The recaps ready to be watched, the most recent first (see `recap.ts`). Absent on older servers. */
+  recaps?: RecapRef[];
 }
 
 export interface ProgressInput {
@@ -171,7 +174,7 @@ export function progressSummary(input: ProgressInput): ProgressSummary {
     family('days', days.length),
     ...(input.cravingsLogged || resisted.length ? [family('cravings', resisted.length)] : []),
   ];
-  return { today, streak, families, reached };
+  return { today, streak, families, reached, recaps: recapRefs(days, reached) };
 }
 
 /**
