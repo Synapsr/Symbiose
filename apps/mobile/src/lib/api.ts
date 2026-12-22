@@ -212,6 +212,8 @@ export function createApi(baseUrl: string, token: string) {
     createMeal: (input: CreateMealInput) => call<Meal>('POST', '/api/meals', input, AI_TIMEOUT),
     meal: (id: string) => call<Meal>('GET', `/api/meals/${id}`),
     updateMeal: (id: string, input: UpdateMealInput) => call<Meal>('PATCH', `/api/meals/${id}`, input),
+    /** New words for a meal whose `insight` is `outdated`. */
+    assessMeal: (id: string) => call<Meal>('POST', `/api/meals/${id}/assess`, undefined, AI_TIMEOUT),
     refineMeal: (id: string, correction: string) => call<Meal>('POST', `/api/meals/${id}/refine`, { correction }, AI_TIMEOUT),
     /** A copy at a new time; with `course`, its courses join the meal it follows. */
     duplicateMeal: (id: string, body: { eatenAt: string; localDate: string; mealType?: MealType; course?: CourseTarget }) =>

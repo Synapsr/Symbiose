@@ -303,9 +303,11 @@ export function Chip({
   icon,
   color,
   accessibilityLabel,
+  disabled,
 }: {
   label: string;
   selected?: boolean;
+  disabled?: boolean;
   onPress?: () => void;
   icon?: ReactNode;
   color?: string;
@@ -316,9 +318,10 @@ export function Chip({
   return (
     <Pressy
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled }}
       style={[
         { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, height: 40, borderRadius: Radius.pill, backgroundColor: selected ? (color ?? colors.inverted) : colors.surface },
         selected ? null : elevation,

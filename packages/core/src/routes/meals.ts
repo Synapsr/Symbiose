@@ -17,7 +17,7 @@ import type { AuthEnv } from '../auth';
 import { meals } from '../db/schema';
 import { limitBody, MEAL_BODY_LIMIT, validate, type Deps } from '../http';
 import { mealLines } from '../services/meal-lines';
-import { createMeal, deleteCourse, deleteMeal, duplicateMeal, getMealRow, mergeMeal, refineMeal, separateCourse, toMeal, updateMeal } from '../services/meals';
+import { assessMeal, createMeal, deleteCourse, deleteMeal, duplicateMeal, getMealRow, mergeMeal, refineMeal, separateCourse, toMeal, updateMeal } from '../services/meals';
 
 const historyQuery = z.object({
   from: LocalDateSchema.optional(),
@@ -59,6 +59,9 @@ export function mealRoutes({ db, ai, photos, auth }: Deps) {
   app.post('/:id/refine', validate('json', RefineMealInputSchema), async (c) =>
     c.json<Meal>(await refineMeal(deps, c.get('userId'), c.req.param('id'), c.req.valid('json').correction)),
   );
+
+  /** New words for a meal changed by hand since its last ones (`insight.outdated`); any other comes back as it is. */
+  app.post('/:id/assess', async (c) => c.json<Meal>(await assessMeal(deps, c.get('userId'), c.req.param('id'))));
 
   /** "Same as yesterday": copies a meal to a new time, or into the meal it follows. */
   app.post('/:id/duplicate', validate('json', DuplicateMealInputSchema), async (c) =>

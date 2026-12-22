@@ -115,6 +115,17 @@ export function sumNutrients(list: Nutrients[]): Nutrients {
   return list.reduce(addNutrients, zeroNutrients());
 }
 
+/** From here on, a number cited about a meal would read differently. */
+const NOTICEABLE: Nutrients = { kcal: 30, protein: 3, carbs: 4, sugar: 2, addedSugar: 1.5, fat: 3, satFat: 1.5, fiber: 1.5, sodium: 120 };
+
+/** Whether what was said about one total is wrong about the other. */
+export function noticeablyDifferent(before: Nutrients, after: Nutrients): boolean {
+  return NUTRIENT_KEYS.some((key) => {
+    const gap = Math.abs(after[key] - before[key]);
+    return gap >= NOTICEABLE[key] && gap >= before[key] * 0.08;
+  });
+}
+
 /** Nutrients contained in `grams` of a food described per 100 g. */
 export function scaleNutrients(per100g: Nutrients, grams: number): Nutrients {
   const out = zeroNutrients();

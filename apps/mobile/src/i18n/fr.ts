@@ -198,6 +198,7 @@ export const fr = {
   'detail.fix': 'Corriger avec l’IA',
   'detail.fixPlaceholder': 'Corriger : café sans sucre…',
   'detail.fixing': 'Je corrige…',
+  'detail.rereading': 'Je relis ton repas…',
   'detail.favorite': 'Favori',
   'detail.relog': 'Remanger',
   'detail.relogged': 'Ajouté à aujourd’hui',

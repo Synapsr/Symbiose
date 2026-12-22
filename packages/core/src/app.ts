@@ -1,5 +1,6 @@
 import type { ServerInfo } from '@symbiose/shared';
 import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
 
 import { VERSION } from './config';
 import { HttpError } from './errors';
@@ -44,6 +45,10 @@ export function createApp(deps: Deps, options: AppOptions = {}) {
   app.onError((error, c) => {
     if (error instanceof HttpError) {
       return c.json({ error: { code: error.code, message: error.message } }, error.status);
+    }
+    // The request itself was wrong (a body cut on the way up): the app can send it again.
+    if (error instanceof HTTPException) {
+      return c.json({ error: { code: 'bad_request', message: error.message } }, error.status);
     }
     console.error(error);
     return c.json({ error: { code: 'internal', message: 'Something went wrong' } }, 500);

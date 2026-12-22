@@ -190,6 +190,7 @@ export const en: Record<TranslationKey, string> = {
   'detail.fix': 'Fix with AI',
   'detail.fixPlaceholder': 'Fix: no sugar in the coffee…',
   'detail.fixing': 'Fixing…',
+  'detail.rereading': 'Reading your meal again…',
   'detail.favorite': 'Favorite',
   'detail.relog': 'Eat again',
   'detail.relogged': 'Added to today',

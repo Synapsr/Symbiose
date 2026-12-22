@@ -297,6 +297,8 @@ export const MealInsightSchema = z.object({
   clarification: ClarificationSchema.nullable().default(null),
   /** Deterministic: most of the meal's sugar comes from juice, smoothies or dried fruit. Absent on older meals. */
   fruitSugar: FruitSugarSchema.nullable().optional(),
+  /** Foods changed by hand since `headline` and `tips` were written: their numbers no longer hold. `POST /meals/:id/assess` writes new ones. */
+  outdated: z.boolean().optional(),
 });
 export type MealInsight = z.infer<typeof MealInsightSchema>;
 

@@ -19,7 +19,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowUp, ChevronDown, Ellipsis, History, Plus, RotateCcw, Sparkles, Split, Star, Trash2, X } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -163,6 +163,24 @@ function MealEditor({ saved }: { saved: Meal }) {
   const totals = mealTotals(items);
   const insight = meal.insight;
   const busy = refine.isPending;
+  // One correction at a time: a chip tapped twice asks once.
+  const ask = (text: string) => {
+    if (!busy) refine.mutate(text);
+  };
+
+  // Foods changed by hand: the sentence cited numbers that no longer hold. It is written again once the changes settle.
+  const outdated = Boolean(insight?.outdated);
+  const { mutate: assess, ...assessment } = useMutation({ mutationFn: (_version: string) => api.assessMeal(saved.id), onSuccess: apply });
+  const settled = outdated && !busy && !saving && !Object.keys(draft).length;
+  const version = saved.updatedAt;
+  useEffect(() => {
+    if (!settled) return;
+    const timer = setTimeout(() => assess(version), 1200);
+    return () => clearTimeout(timer);
+  }, [settled, version, assess]);
+  const rereading = outdated && (assessment.isPending || assessment.variables !== version);
+  const headline = outdated ? '' : (insight?.headline ?? '');
+  const tips = outdated ? [] : (insight?.tips ?? []);
 
   const itemRow = (item: FoodItem) => (
     <ItemRow
@@ -190,19 +208,25 @@ function MealEditor({ saved }: { saved: Meal }) {
             {courses.length === 1 && courses[0]!.basedOn ? <BasedOn basedOn={courses[0]!.basedOn} mealDate={meal.localDate} /> : null}
           </View>
 
-          {insight && (insight.headline || insight.tips.length || insight.fruitSugar) ? (
+          {insight && (headline || tips.length || insight.fruitSugar || rereading) ? (
             <Card style={{ gap: Space.md }}>
-              {insight.headline ? (
+              {rereading ? (
+                <Animated.View entering={FadeIn.duration(200)} style={{ flexDirection: 'row', alignItems: 'center', gap: Space.sm }}>
+                  <ActivityIndicator size="small" color={colors.text3} />
+                  <Txt tone="secondary">{t('detail.rereading')}</Txt>
+                </Animated.View>
+              ) : null}
+              {headline ? (
                 <Row gap={Space.sm} style={{ alignItems: 'flex-start' }}>
                   <View style={{ marginTop: 6 }}>
                     <Dot color={verdictColor(insight.verdict, colors)} size={10} />
                   </View>
                   <Txt variant="label" style={{ flex: 1, fontSize: 16, lineHeight: 22 }}>
-                    <InlineProse text={insight.headline} />
+                    <InlineProse text={headline} />
                   </Txt>
                 </Row>
               ) : null}
-              {insight.tips.map((tip) => (
+              {tips.map((tip) => (
                 <Txt key={tip} tone="secondary" style={{ marginLeft: 18 }}>
                   {'→ '}
                   <InlineProse text={tip} />
@@ -210,7 +234,7 @@ function MealEditor({ saved }: { saved: Meal }) {
               ))}
               {/* Juice, smoothies, dried fruit: the app's own gentle note, never a warning. */}
               {insight.fruitSugar ? (
-                <Row gap={Space.sm} style={{ alignItems: 'flex-start', marginLeft: insight.headline ? 18 : 0 }}>
+                <Row gap={Space.sm} style={{ alignItems: 'flex-start', marginLeft: headline ? 18 : 0 }}>
                   <View style={{ marginTop: 7 }}>
                     <Dot color={NUTRIENT_COLORS.sugar} size={6} />
                   </View>
@@ -231,9 +255,11 @@ function MealEditor({ saved }: { saved: Meal }) {
                 </Txt>
               </Row>
               <Row gap={Space.sm} style={{ flexWrap: 'wrap' }}>
-                {insight.clarification.options.map((option) => (
-                  <Chip key={option} label={option} onPress={() => refine.mutate(`${insight.clarification!.question} → ${option}`)} />
-                ))}
+                {insight.clarification.options.map((option) => {
+                  const reply = `${insight.clarification!.question} → ${option}`;
+                  const chosen = busy && refine.variables === reply;
+                  return <Chip key={option} label={option} selected={chosen} disabled={busy && !chosen} icon={chosen ? <ActivityIndicator size="small" color={colors.onInverted} /> : undefined} onPress={() => ask(reply)} />;
+                })}
               </Row>
             </Card>
           ) : null}
@@ -374,7 +400,7 @@ function MealEditor({ saved }: { saved: Meal }) {
               label={t('detail.fix')}
               variant="inverted"
               icon={busy ? <ActivityIndicator color={colors.onInverted} /> : <ArrowUp size={20} color={colors.onInverted} />}
-              onPress={() => correction.trim() && refine.mutate(correction.trim())}
+              onPress={() => correction.trim() && ask(correction.trim())}
             />
           </View>
 
