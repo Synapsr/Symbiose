@@ -8,7 +8,7 @@ import { useApi } from './session';
 import { useUndoableDelete } from './undo';
 
 /** The notes between two days (newest first); every journal query shares the `journal` prefix. */
-export function useJournal(range: { from: string; to: string; kind?: JournalKind }, options: { enabled?: boolean; keepPrevious?: boolean } = {}) {
+export function useJournal(range: { from: string; to: string; kind?: JournalKind; limit?: number }, options: { enabled?: boolean; keepPrevious?: boolean } = {}) {
   const api = useApi();
   return useQuery({
     queryKey: ['journal', range.from, range.to, range.kind ?? null],

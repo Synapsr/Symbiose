@@ -275,8 +275,8 @@ export function createApi(baseUrl: string, token: string) {
     mealLines: (query: { from?: string; to?: string; q?: string }) =>
       call<MealLine[]>('GET', `/api/meals/history?${new URLSearchParams(Object.entries(query).filter((entry): entry is [string, string] => Boolean(entry[1]))).toString()}`),
     /** Health journal (the notes of « Historique »): newest first, optionally between two days and of one kind. */
-    journal: (range: { from?: string; to?: string; kind?: JournalKind } = {}) => {
-      const query = new URLSearchParams(Object.entries(range).filter((entry): entry is [string, string] => Boolean(entry[1]))).toString();
+    journal: (range: { from?: string; to?: string; kind?: JournalKind; limit?: number } = {}) => {
+      const query = new URLSearchParams(Object.entries(range).flatMap(([key, value]) => (value ? [[key, String(value)]] : []))).toString();
       return call<JournalEntry[]>('GET', `/api/journal${query ? `?${query}` : ''}`);
     },
     createNote: (input: JournalEntryInput) => call<JournalEntry>('POST', '/api/journal', input),

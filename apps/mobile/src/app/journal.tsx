@@ -18,7 +18,7 @@ import { useI18n } from '@/i18n';
 import { openDay } from '@/lib/chosen-day';
 import { formatDay } from '@/lib/format';
 import { narrowed } from '@/lib/habit-logic';
-import { useMealLines, useSettled } from '@/lib/history';
+import { PAGE_DAYS, useMealPages, useMealSearch, useSettled } from '@/lib/history';
 import { historyDays, historyItems, type HistoryDay, type HistoryFilter, type HistoryItem } from '@/lib/history-logic';
 import { errorMessage, useToday } from '@/lib/hooks';
 import { useJournal } from '@/lib/journal';
@@ -27,9 +27,6 @@ import { useApi, useUser } from '@/lib/session';
 import { useSettings } from '@/lib/stores';
 import { useHiddenIds } from '@/lib/undo';
 import { Radius, Space, useTheme } from '@/theme';
-
-/** Days loaded at a time; « Voir plus ancien » adds as many. */
-const PAGE_DAYS = 90;
 
 /** « Humeur » first (the check-ins, and the older « Ressenti » notes), then the notes' kinds: transit never leads. */
 const NOTE_FILTERS: JournalKind[] = ['feeling', ...JOURNAL_KINDS];
@@ -65,10 +62,10 @@ export default function Journal() {
   const joined = toLocalDate(new Date(user.createdAt));
   const notesFrom = asked && joined < from ? joined : from;
   const api = useApi();
-  const journal = useJournal({ from: notesFrom, to: today }, { keepPrevious: true });
+  const journal = useJournal({ from: notesFrom, to: today, limit: 1000 }, { keepPrevious: true });
   const moods = useQuery({ queryKey: [MOOD_CHECK_INS, notesFrom, today], queryFn: () => api.moodCheckIns(notesFrom, today), placeholderData: keepPreviousData });
-  const meals = useMealLines({ from, to: today }, { placeholder: 'previous' });
-  const found = useMealLines({ q: asked }, { enabled: Boolean(asked) && meals.data !== null });
+  const meals = useMealPages(today, pages);
+  const found = useMealSearch(asked, meals.data !== null);
 
   // What was just deleted stays out while « Annuler » is on screen.
   const hidden = useHiddenIds();
@@ -86,7 +83,7 @@ export default function Journal() {
   const searching = Boolean(typed) && meals.data !== null && (typed !== asked || found.isFetching);
   // The frequency card belongs to the Transit filter: the history opens on the days themselves.
   const transit = filter === 'transit' && !typed ? transitSummary(notes, today) : null;
-  const loadingOlder = journal.isPlaceholderData || moods.isPlaceholderData || meals.isPlaceholderData;
+  const loadingOlder = journal.isPlaceholderData || moods.isPlaceholderData || meals.loadingOlder;
   const fabBottom = insets.bottom + (Platform.OS === 'web' ? Space.xl : Space.lg);
 
   const header = (
@@ -193,7 +190,8 @@ export default function Journal() {
         ListHeaderComponent={header}
         ListEmptyComponent={nothing}
         ListFooterComponent={
-          days.length && !typed && from > joined ? <Button title={t('journal.older')} variant="ghost" size="md" loading={loadingOlder} onPress={() => setPages((p) => p + 1)} /> : undefined
+          // Whatever the filter shows: the last note of a kind may be older than the days loaded.
+          all.length && !typed && from > joined ? <Button title={t('journal.older')} variant="ghost" size="md" loading={loadingOlder} onPress={() => setPages((p) => p + 1)} /> : undefined
         }
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"

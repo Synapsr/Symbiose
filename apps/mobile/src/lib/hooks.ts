@@ -16,7 +16,7 @@ import { firstMeal } from './feedback-logic';
 import { onDayLabel } from './format';
 import { haptics } from './haptics';
 import { grantedScopes, health, HEALTH_SCOPES, healthModules, inferWalkIntensity } from './health';
-import { MEAL_LINES } from './history';
+import { refreshMeals } from './meal-queries';
 import { dropEntry, isNetworkError, kickOutbox, openOutbox, releaseCapture, setWaitingFor, stashCapture, useOutbox, type OutboxEntry } from './outbox';
 import { AI_NOT_READY, uniqueEatenAt } from './outbox-logic';
 import { useApi, useSession, useUser } from './session';
@@ -75,12 +75,7 @@ export function useRefreshAfterMeal() {
   return useCallback(
     (meal: Pick<Meal, 'localDate'> & Partial<Pick<Meal, 'id'>>) => {
       if (meal.id) void queryClient.invalidateQueries({ queryKey: ['meal', meal.id] });
-      void queryClient.invalidateQueries({ queryKey: ['day', meal.localDate] });
-      void queryClient.invalidateQueries({ queryKey: ['insights'] });
-      void queryClient.invalidateQueries({ queryKey: ['library'] });
-      void queryClient.invalidateQueries({ queryKey: [MEAL_LINES] });
-      // The streak and the milestones: a meal can open a day, or delete its only one.
-      void queryClient.invalidateQueries({ queryKey: ['progress'] });
+      refreshMeals(queryClient, meal.localDate);
     },
     [queryClient],
   );
