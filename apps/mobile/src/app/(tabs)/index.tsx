@@ -21,7 +21,6 @@ import { WeekStrip } from '@/components/today/week-strip';
 import { Card, Pressy, Reveal, Row, SectionTitle, Skeleton, Txt } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { useChosenDay, useShownDay } from '@/lib/chosen-day';
-import { formatDay } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { errorMessage, useDay, useHealthSync, useMealLogger, useToday } from '@/lib/hooks';
 import { useJournal } from '@/lib/journal';
@@ -128,7 +127,8 @@ export default function Today() {
     [date, today, setSelected],
   );
 
-  const dateLabel = formatDay(date, locale, { today: t('common.today'), yesterday: t('common.yesterday') });
+  // « Hier », « Dimanche »: the line above says the date in full.
+  const dayName = date === addDays(today, -1) ? t('common.yesterday') : new Date(`${date}T12:00:00`).toLocaleDateString(locale === 'fr' ? 'fr-FR' : 'en-US', { weekday: 'long' });
   const meals = (data?.meals ?? []).filter((m) => !hidden[m.id]);
   const empty = Boolean(data && meals.length === 0 && pending.length === 0 && queued.length === 0);
   const offline = isNetworkError(day.error);
@@ -167,7 +167,7 @@ export default function Today() {
                   {new Date(`${date}T12:00:00`).toLocaleDateString(locale === 'fr' ? 'fr-FR' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' })}
                 </Txt>
                 <Txt variant="title" numberOfLines={2}>
-                  {isToday ? greeting(t, name) : dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}
+                  {isToday ? greeting(t, name) : dayName.charAt(0).toUpperCase() + dayName.slice(1)}
                 </Txt>
               </View>
               {isToday ? <StreakPill day={data} /> : <BackToToday onPress={backToToday} />}
