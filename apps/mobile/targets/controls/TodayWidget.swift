@@ -229,7 +229,7 @@ struct MessageView: View {
       SymbioseMark(size: 30)
       Spacer(minLength: 0)
       Text(l.signedOutTitle)
-        .font(.custom("Fraunces-Bold", size: 20, relativeTo: .title3))
+        .font(.custom("FunnelDisplay-SemiBold", size: 20, relativeTo: .title3))
       Text(state == .signedOut ? l.signedOutBody : l.waitingBody)
         .font(.system(size: 13))
         .foregroundStyle(.secondary)
@@ -268,27 +268,36 @@ struct NutrientLabel: View {
   }
 }
 
-/// The Today ring: the number in the middle is what is left (or past) today.
+/// The Today gauge: fine ticks light up as the day fills. The number in the middle is what is left (or past) today.
 struct HeroRing: View {
   @Environment(\.widgetRenderingMode) private var mode
   let metric: GlanceMetric
   let l: L10n
   var stroke: CGFloat = 11
+  /// As many as stay fine and even around a small widget.
+  private static let ticks: CGFloat = 60
 
   var body: some View {
     let tint = HeroStyle.tint(metric)
-    // Inset by half the stroke so the ring stays inside its frame (and the widget's margins).
+    // Inset by half the stroke so the gauge stays inside its frame (and the widget's margins).
     ZStack {
-      Circle()
-        .inset(by: stroke / 2)
-        .stroke(mode == .fullColor ? Palette.track : Color.primary.opacity(0.18), lineWidth: stroke)
-      if metric.ratio > 0 {
-        Circle()
-          .inset(by: stroke / 2)
-          .trim(from: 0, to: min(metric.ratio, 1))
-          .stroke(tint, style: StrokeStyle(lineWidth: stroke, lineCap: .round))
-          .rotationEffect(.degrees(-90))
-          .widgetAccentable()
+      GeometryReader { space in
+        let step = CGFloat.pi * (min(space.size.width, space.size.height) - stroke) / Self.ticks
+        let style = StrokeStyle(lineWidth: stroke, dash: [step * 0.42, step * 0.58])
+        ZStack {
+          Circle()
+            .inset(by: stroke / 2)
+            .stroke(mode == .fullColor ? Palette.track : Color.primary.opacity(0.18), style: style)
+          if metric.ratio > 0 {
+            Circle()
+              .inset(by: stroke / 2)
+              // Whole ticks only, and at least one: the day has started.
+              .trim(from: 0, to: max(1, (CGFloat(min(metric.ratio, 1)) * Self.ticks).rounded(.down)) / Self.ticks)
+              .stroke(tint, style: style)
+              .widgetAccentable()
+          }
+        }
+        .rotationEffect(.degrees(-90))
       }
       center(tint: tint)
         .padding(stroke + 3)
@@ -313,7 +322,7 @@ struct HeroRing: View {
           .font(.system(size: 11, weight: .medium))
           .foregroundStyle(metric.isOver ? Palette.warning : .secondary)
         Text(Nutrient.number(metric.nutrient, abs(metric.remaining), locale: l))
-          .font(.custom("Fraunces-Bold", size: 30, relativeTo: .title))
+          .font(.custom("FunnelDisplay-SemiBold", size: 30, relativeTo: .title))
           .lineLimit(1)
           .minimumScaleFactor(0.5)
           .contentTransition(.numericText(value: metric.remaining))

@@ -224,9 +224,9 @@ enum Palette {
   static let accent = Color(light: 0x0F7663, dark: 0x5FD6B4)
   static let accentSoft = Color(light: 0xE6F2EE, dark: 0x122C27)
   /// Text and icons on the accent.
-  static let onAccent = Color(light: 0xFFFFFF, dark: 0x0A0A0B)
-  static let surface = Color(light: 0xFFFFFF, dark: 0x161618)
-  static let track = Color(light: 0xEDECE7, dark: 0x2A2A2E)
+  static let onAccent = Color(light: 0xFFFFFF, dark: 0x06090A)
+  static let surface = Color(light: 0xFFFFFF, dark: 0x111617)
+  static let track = Color(light: 0xD9DFDF, dark: 0x2C3335)
   static let warning = Color(light: 0xE8890C, dark: 0xFFB224)
 
   /// The logo's body: the theme's ink, graphite in light and silver in dark (for a square `LogoMark`).
