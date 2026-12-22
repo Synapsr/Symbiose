@@ -1,4 +1,5 @@
 import type { NutrientKey, Verdict } from '@symbiose/shared';
+import { createContext, use } from 'react';
 import { useColorScheme } from 'react-native';
 
 const light = {
@@ -8,7 +9,7 @@ const light = {
   /** A surface that lets the light of Today through (`Aura`). */
   glass: 'rgba(255,255,255,0.78)',
   text: '#0B1214',
-  text2: '#535F63',
+  text2: '#4A565A',
   text3: '#8B979A',
   /** What is still to fill on a gauge, a ring or a bar. */
   track: 'rgba(11,18,20,0.12)',
@@ -34,7 +35,7 @@ const dark: typeof light = {
   surface2: '#1D2425',
   glass: 'rgba(255,255,255,0.07)',
   text: '#F1F6F5',
-  text2: '#96A3A5',
+  text2: '#A6B2B4',
   text3: '#5C696C',
   track: 'rgba(255,255,255,0.15)',
   border: 'rgba(255,255,255,0.08)',
@@ -68,7 +69,7 @@ export const NUTRIENT_COLORS: Record<NutrientKey, string> = {
   sodium: '#9B7CF4',
 };
 
-/** The same colours as light in the dark, where the gauge and its aura glow. */
+/** The same colours as light in the dark, where the gauge glows. */
 const NUTRIENT_LIGHTS: Record<NutrientKey, string> = {
   kcal: dark.accent,
   protein: '#FF8A6B',
@@ -87,10 +88,24 @@ export function nutrientLight(key: NutrientKey, scheme: 'light' | 'dark'): strin
   return key === 'kcal' ? light.accent : NUTRIENT_COLORS[key];
 }
 
-/** The second light of the aura, across from the nutrient's: the brand's green, or blue next to a green. */
-export function auraPartner(key: NutrientKey): string {
-  return key === 'kcal' || key === 'fiber' ? '#4F8EF7' : '#1FB896';
-}
+/**
+ * The aura of each nutrient: its colour at full strength, and the one next to
+ * it in the spectrum, where it goes as it fades. Seen through, a colour that
+ * is already pale turns to milk, and two opposites (a pink and a green) to
+ * grey; these stay deep in the dark and vivid by day.
+ */
+const NUTRIENT_AURAS: Record<NutrientKey, { mid: string; deep: string }> = {
+  kcal: { mid: '#00B585', deep: '#0062C4' },
+  protein: { mid: '#FF4A26', deep: '#C20F7A' },
+  carbs: { mid: '#FF9500', deep: '#E8321E' },
+  fat: { mid: '#1F74FF', deep: '#5A1FE0' },
+  sugar: { mid: '#FF3D9A', deep: '#7A2BF0' },
+  addedSugar: { mid: '#F5197F', deep: '#5F1FE0' },
+  satFat: { mid: '#4A78FF', deep: '#4B2BE0' },
+  fiber: { mid: '#0DBD4B', deep: '#007F9E' },
+  sodium: { mid: '#7C4DFF', deep: '#1F45E8' },
+};
+export const nutrientAura = (key: NutrientKey) => NUTRIENT_AURAS[key];
 
 /** The opt-in life modules. Mood colours live with the faces (`mood-face.tsx`). */
 export const LIFE_COLORS = {
@@ -123,8 +138,12 @@ export const Motion = {
   stagger: 70,
 } as const;
 
+/** `<NightScene value>` around a moment that is told at night whatever the phone's mode (a milestone, the flame): everything inside takes the dark palette. */
+export const NightScene = createContext(false);
+
 export function useTheme() {
-  const scheme: 'light' | 'dark' = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const system = useColorScheme();
+  const scheme: 'light' | 'dark' = use(NightScene) || system === 'dark' ? 'dark' : 'light';
   const colors = scheme === 'dark' ? dark : light;
   // Soft layered shadows in light mode; a hairline in dark mode where shadows vanish.
   const elevation =

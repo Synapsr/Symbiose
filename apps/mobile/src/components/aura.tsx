@@ -1,9 +1,10 @@
 import type { NutrientKey } from '@symbiose/shared';
 import { useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 
-import { auraPartner, nutrientLight, useTheme } from '@/theme';
+import { FALLOFF } from '@/components/ui/horizon';
+import { nutrientAura, useTheme } from '@/theme';
 
 /** Drawn this much smaller and stretched: a blur has no detail to lose, and a full-size one weighs megabytes. */
 const SCALE = 4;
@@ -35,28 +36,34 @@ function Light({ nutrient, page, position, width, depth }: { nutrient: NutrientK
   const { scheme } = useTheme();
   const style = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - Math.abs(position.value - page)) }));
   const dark = scheme === 'dark';
-  const w = width / SCALE;
+  // Rounded up: a fraction of a point would leave a line of page at the edge.
+  const w = Math.ceil(width / SCALE);
   const h = depth / SCALE;
   // On a wide screen the light stays around the column.
   const r = Math.min(w, 160);
-  const id = `aura-${nutrient}-${scheme}-${depth}`;
+  const id = `aura-${nutrient}-${scheme}`;
+  const { mid, deep } = nutrientAura(nutrient);
+  // Its depth from the top corner, itself from the other side, and a heart that keeps it from being a wash.
+  const glows = [
+    { color: deep, cx: w / 2 - r * 0.42, cy: 0, rx: r * 1.05, ry: h * 0.62, opacity: dark ? 0.55 : 0.36 },
+    { color: mid, cx: w / 2 + r * 0.46, cy: h * 0.2, rx: r * 0.92, ry: h * 0.62, opacity: dark ? 0.52 : 0.4 },
+    { color: mid, cx: w / 2 + r * 0.56, cy: h * 0.02, rx: r * 0.52, ry: h * 0.24, opacity: dark ? 0.5 : 0.42 },
+  ];
   return (
     <Animated.View style={[{ position: 'absolute', top: 0, left: 0, width: w, height: h, transformOrigin: 'top left', transform: [{ scale: SCALE }] }, style]}>
       <Svg width={w} height={h}>
         <Defs>
-          <RadialGradient id={`${id}-a`} gradientUnits="userSpaceOnUse" cx={w / 2 + r * 0.14} cy={h * 0.42} rx={r * 0.82} ry={h * 0.56}>
-            <Stop offset="0" stopColor={nutrientLight(nutrient, scheme)} stopOpacity={dark ? 0.42 : 0.3} />
-            <Stop offset="0.5" stopColor={nutrientLight(nutrient, scheme)} stopOpacity={dark ? 0.17 : 0.13} />
-            <Stop offset="1" stopColor={nutrientLight(nutrient, scheme)} stopOpacity={0} />
-          </RadialGradient>
-          <RadialGradient id={`${id}-b`} gradientUnits="userSpaceOnUse" cx={w / 2 - r * 0.42} cy={h * 0.06} rx={r * 0.7} ry={h * 0.42}>
-            <Stop offset="0" stopColor={auraPartner(nutrient)} stopOpacity={dark ? 0.3 : 0.26} />
-            <Stop offset="0.5" stopColor={auraPartner(nutrient)} stopOpacity={dark ? 0.12 : 0.11} />
-            <Stop offset="1" stopColor={auraPartner(nutrient)} stopOpacity={0} />
-          </RadialGradient>
+          {glows.map(({ color, opacity }, i) => (
+            <RadialGradient key={i} id={`${id}-${i}`} cx="50%" cy="50%" r="50%">
+              {FALLOFF.map(([offset, share]) => (
+                <Stop key={offset} offset={offset} stopColor={color} stopOpacity={share * opacity} />
+              ))}
+            </RadialGradient>
+          ))}
         </Defs>
-        <Rect width={w} height={h} fill={`url(#${id}-b)`} />
-        <Rect width={w} height={h} fill={`url(#${id}-a)`} />
+        {glows.map(({ cx, cy, rx, ry }, i) => (
+          <Ellipse key={i} cx={cx} cy={cy} rx={rx} ry={ry} fill={`url(#${id}-${i})`} />
+        ))}
       </Svg>
     </Animated.View>
   );

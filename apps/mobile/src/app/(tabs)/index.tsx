@@ -170,7 +170,7 @@ export default function Today() {
           <Reveal index={0} instant={!animate} style={{ gap: Space.lg }}>
             <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', paddingHorizontal: 4 }}>
               <View style={{ flex: 1, gap: 2 }}>
-                <Txt variant="overline" tone="secondary">
+                <Txt variant="overline" style={{ opacity: 0.75 }}>
                   {new Date(`${date}T12:00:00`).toLocaleDateString(locale === 'fr' ? 'fr-FR' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' })}
                 </Txt>
                 <Txt variant="title" numberOfLines={2} style={{ fontSize: 28, lineHeight: 34 }}>

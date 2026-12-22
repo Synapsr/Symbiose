@@ -26,7 +26,7 @@ export function WeekStrip({ selected, today, marks, onSelect }: { selected: stri
   return (
     <Row gap={2} style={{ justifyContent: 'space-between' }}>
       <Pressy onPress={() => onSelect(addDays(selected, -7))} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('week.previous')} style={{ padding: 4 }}>
-        <ChevronLeft size={18} color={colors.text3} />
+        <ChevronLeft size={18} color={colors.text2} />
       </Pressy>
       {days.map((day) => {
         const isSelected = day === selected;
@@ -53,7 +53,7 @@ export function WeekStrip({ selected, today, marks, onSelect }: { selected: stri
               gap: 2,
               backgroundColor: isSelected ? colors.inverted : 'transparent',
             }}>
-            <Txt variant="caption" style={{ fontSize: 11, fontWeight: '500' }} color={isSelected ? colors.onInverted : isToday ? colors.accentText : colors.text3}>
+            <Txt variant="caption" style={{ fontSize: 11, fontWeight: '500' }} color={isSelected ? colors.onInverted : isToday ? colors.accentText : colors.text2}>
               {weekdayInitial(day, locale)}
             </Txt>
             <Txt variant="label" style={{ fontSize: 16 }} color={isSelected ? colors.onInverted : isToday ? colors.accentText : colors.text}>
@@ -78,7 +78,7 @@ export function WeekStrip({ selected, today, marks, onSelect }: { selected: stri
         accessibilityRole="button"
         accessibilityLabel={t('week.next')}
         style={{ padding: 4 }}>
-        <ChevronRight size={18} color={colors.text3} />
+        <ChevronRight size={18} color={colors.text2} />
       </Pressy>
     </Row>
   );
