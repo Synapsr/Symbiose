@@ -7,7 +7,7 @@ import { Card, Dot, Row, Txt } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { formatAmount, weekdayInitial } from '@/lib/format';
 import { useSettings } from '@/lib/stores';
-import { compared } from '@/lib/trend-logic';
+import { compared, finishedAverage } from '@/lib/trend-logic';
 import { NUTRIENT_COLORS, Radius, Space, useTheme } from '@/theme';
 
 const SIGN: Record<TargetKind, string> = { max: '≤', min: '≥', target: '≈' };
@@ -25,7 +25,8 @@ export function GoalCard({ data, hero, hideCalories }: { data: InsightsResponse;
   const target = adherence?.target ?? data.days.at(-1)?.kcalTarget ?? 0;
   const kind = adherence?.kind ?? 'target';
   // Against the same number of days before: progress is said warmly, the rest is only a fact.
-  const change = data.previous ? compared(data.averages[hero], data.previous.average, kind) : null;
+  const average = finishedAverage(data, hero);
+  const change = data.previous && average !== null ? compared(average, data.previous.average, kind) : null;
   const rule = `${SIGN[kind]} ${formatAmount(hero, target, locale)}`;
   const others = data.adherence.filter((a) => a.nutrient !== hero && a.nutrient !== 'kcal');
   const kept = adherence && adherence.daysLogged ? adherence.daysOk / adherence.daysLogged : 0;

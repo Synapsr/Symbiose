@@ -1,6 +1,7 @@
+import type { InsightsDay } from '@symbiose/shared';
 import { describe, expect, it } from 'vitest';
 
-import { compared, weekly } from './trend-logic';
+import { compared, finishedAverage, weekly } from './trend-logic';
 
 const days = (count: number, value: number | null) => Array.from({ length: count }, () => value);
 
@@ -26,5 +27,20 @@ describe('compared', () => {
   it('calls a small difference the same', () => {
     expect(compared(2060, 2000, 'target').way).toBe('same');
     expect(compared(4.4, 3.6, 'max').way).toBe('same');
+  });
+});
+
+describe('finishedAverage', () => {
+  const week = (...sugar: (number | null)[]) => ({
+    to: '2026-12-22',
+    days: sugar.map((addedSugar, i) => ({ date: `2026-12-${16 + i}`, logged: addedSugar !== null, totals: { addedSugar: addedSugar ?? 0 } }) as InsightsDay),
+  });
+
+  it('leaves today out: a sugar-free breakfast is not a day', () => {
+    expect(finishedAverage(week(40, null, 40, 40, null, 40, 0), 'addedSugar')).toBe(40);
+  });
+
+  it('says nothing from too few days', () => {
+    expect(finishedAverage(week(null, null, null, null, 40, 40, 0), 'addedSugar')).toBeNull();
   });
 });

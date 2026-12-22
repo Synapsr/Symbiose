@@ -1,4 +1,4 @@
-import type { TargetKind } from '@symbiose/shared';
+import type { InsightsResponse, NutrientKey, TargetKind } from '@symbiose/shared';
 
 /** Past this many days, a bar a day says nothing: the charts show a bar a week. */
 export const DAILY_BARS_MAX = 31;
@@ -23,6 +23,17 @@ export interface Comparison {
   by: number;
   /** Towards the goal: worth a warmer colour. The other way is only a fact. */
   good: boolean;
+}
+
+/**
+ * The period's daily average as it can be compared: over the days that are over
+ * (a morning is not a day without sugar), and only when enough of them were
+ * logged, the same share the server asks of the period before.
+ */
+export function finishedAverage({ days, to }: Pick<InsightsResponse, 'days' | 'to'>, nutrient: NutrientKey): number | null {
+  const over = days.filter((day) => day.logged && day.date !== to);
+  if (over.length < Math.max(3, days.length / 3)) return null;
+  return over.reduce((sum, day) => sum + day.totals[nutrient], 0) / over.length;
 }
 
 /** An average against the one before. Under 5 %, or a gram, it is the same. */
