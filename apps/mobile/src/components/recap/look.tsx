@@ -1,5 +1,5 @@
 import type { RecapKind, RecapRef } from '@symbiose/shared';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useI18n } from '@/i18n';
@@ -32,17 +32,20 @@ export const PAGE_GRADIENTS: Record<Exclude<RecapPage, 'intro' | 'end'>, Gradien
 export function GradientFill({ colors: [from, to] }: { colors: Gradient }) {
   const id = `recap${from.slice(1)}${to.slice(1)}`;
   return (
-    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor={from} />
-          <Stop offset="1" stopColor={to} />
-        </LinearGradient>
-      </Defs>
-      <Rect width="100%" height="100%" fill={`url(#${id})`} />
-      <Circle cx="88%" cy="12%" r="30%" fill="#FFFFFF" fillOpacity={0.07} />
-      <Circle cx="6%" cy="96%" r="26%" fill="#FFFFFF" fillOpacity={0.05} />
-    </Svg>
+    // The view fills the card; an iPhone would take the card's padding off the Svg's own 100%.
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor={from} />
+            <Stop offset="1" stopColor={to} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#${id})`} />
+        <Circle cx="88%" cy="12%" r="30%" fill="#FFFFFF" fillOpacity={0.07} />
+        <Circle cx="6%" cy="96%" r="26%" fill="#FFFFFF" fillOpacity={0.05} />
+      </Svg>
+    </View>
   );
 }
 

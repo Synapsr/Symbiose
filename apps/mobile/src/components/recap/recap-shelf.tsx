@@ -31,7 +31,7 @@ export function RecapShelf({ recaps }: { recaps: readonly RecapRef[] }) {
               <Play size={15} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 2 }} />
             </View>
             <View style={{ gap: 4 }}>
-              <Txt variant="number" color="#FFFFFF" numberOfLines={3} maxFontSizeMultiplier={1.2} style={{ fontSize: 20, lineHeight: 25 }}>
+              <Txt variant="number" color="#FFFFFF" numberOfLines={3} maxFontSizeMultiplier={1.05} style={{ fontSize: 20, lineHeight: 25 }}>
                 {words.title(recap)}
               </Txt>
               <Txt variant="caption" color="rgba(255,255,255,0.8)" numberOfLines={1} style={{ fontSize: 12 }}>
