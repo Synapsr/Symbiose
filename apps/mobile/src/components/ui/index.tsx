@@ -20,6 +20,7 @@ import {
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { GlassFill } from '@/components/ui/glass';
 import { LocaleContext } from '@/i18n';
 import { frenchTypography } from '@/lib/french';
 import { haptics } from '@/lib/haptics';
@@ -30,15 +31,15 @@ import { Fonts, Motion, Radius, Space, useTheme, type Palette } from '@/theme';
 type Variant = 'display' | 'title' | 'accent' | 'heading' | 'body' | 'label' | 'caption' | 'number' | 'overline';
 
 const VARIANTS: Record<Variant, TextStyle> = {
-  display: { fontSize: 48, fontFamily: Fonts.display, letterSpacing: -1.2, fontVariant: ['tabular-nums'] },
-  number: { fontSize: 22, fontFamily: Fonts.title, letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
-  title: { fontSize: 32, fontFamily: Fonts.title, letterSpacing: -0.6, lineHeight: 38 },
-  accent: { fontSize: 32, fontFamily: Fonts.accent, letterSpacing: -0.4, lineHeight: 38 },
-  heading: { fontSize: 18, fontWeight: '700', letterSpacing: -0.2 },
+  display: { fontSize: 48, fontFamily: Fonts.display, letterSpacing: -1.8 },
+  number: { fontSize: 22, fontFamily: Fonts.title, letterSpacing: -0.5 },
+  title: { fontSize: 32, fontFamily: Fonts.title, letterSpacing: -0.9, lineHeight: 38 },
+  accent: { fontSize: 32, fontFamily: Fonts.accent, letterSpacing: -0.6, lineHeight: 38 },
+  heading: { fontSize: 19, fontFamily: Fonts.title, letterSpacing: -0.35 },
   body: { fontSize: 16, lineHeight: 22 },
-  label: { fontSize: 14, fontWeight: '600' },
+  label: { fontSize: 14, fontFamily: Fonts.title, letterSpacing: -0.1 },
   caption: { fontSize: 13, lineHeight: 18 },
-  overline: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
+  overline: { fontSize: 11, fontFamily: Fonts.title, letterSpacing: 0.9, textTransform: 'uppercase' },
 };
 
 type Tone = 'primary' | 'secondary' | 'tertiary' | 'accent' | 'warning' | 'danger' | 'inverted';
@@ -66,8 +67,8 @@ function roomFor(variant: Variant, style: StyleProp<TextStyle>): TextStyle | nul
   return lineHeight && fontSize && !own && fontSize * 1.2 > lineHeight ? { lineHeight: Math.round(fontSize * 1.3) } : null;
 }
 
-/** Fraunces barely draws the narrow no-break space (U+202F): its variants get a regular no-break space. */
-const FRAUNCES: ReadonlySet<Variant> = new Set(['display', 'number', 'title', 'accent']);
+/** Funnel Display has no narrow no-break space (U+202F): its variants get a regular no-break space. */
+const FUNNEL: ReadonlySet<Variant> = new Set(['display', 'number', 'title', 'accent', 'heading', 'label', 'overline']);
 
 /** French typography for every text in the app (`frenchTypography`); the PDF report prints with the same rules. */
 const french = frenchTypography;
@@ -79,7 +80,7 @@ function frenchSpacing(children: ReactNode, space: string): ReactNode {
 /** The same typography for text drawn in pieces (AI prose split into bold and plain runs): apply it to the whole text first. */
 export function useFrenchSpacing(variant: Variant = 'body'): (text: string) => string {
   const locale = useContext(LocaleContext);
-  const space = FRAUNCES.has(variant) ? '\u00A0' : '\u202F';
+  const space = FUNNEL.has(variant) ? '\u00A0' : '\u202F';
   return (text) => (locale === 'fr' ? french(text, space) : text);
 }
 
@@ -95,13 +96,13 @@ export function Txt({
   const locale = useContext(LocaleContext);
   return (
     <RNText {...props} style={[VARIANTS[variant], roomFor(variant, style), { color: color ?? toneColor(tone, colors) }, style]}>
-      {locale === 'fr' ? frenchSpacing(children, FRAUNCES.has(variant) ? '\u00A0' : '\u202F') : children}
+      {locale === 'fr' ? frenchSpacing(children, FUNNEL.has(variant) ? '\u00A0' : '\u202F') : children}
     </RNText>
   );
 }
 
 /** Counts smoothly to its value (eased), so changes feel alive instead of jumping. */
-export function AnimatedNumber({ value, format, style, variant = 'display', tone, color }: { value: number; format: (n: number) => string } & Pick<Parameters<typeof Txt>[0], 'style' | 'variant' | 'tone' | 'color'>) {
+export function AnimatedNumber({ value, format, variant = 'display', ...props }: { value: number; format: (n: number) => string } & Omit<Parameters<typeof Txt>[0], 'children'>) {
   const [shown, setShown] = useState(value);
   const from = useRef(value);
   useEffect(() => {
@@ -121,7 +122,7 @@ export function AnimatedNumber({ value, format, style, variant = 'display', tone
     return () => cancelAnimationFrame(frame);
   }, [value]);
   return (
-    <Txt variant={variant} tone={tone} color={color} style={style}>
+    <Txt variant={variant} {...props}>
       {format(shown)}
     </Txt>
   );
@@ -129,9 +130,10 @@ export function AnimatedNumber({ value, format, style, variant = 'display', tone
 
 // ---------------------------------------------------------------- Layout
 
-export function Card({ style, padded = true, ...props }: ViewProps & { padded?: boolean }) {
+/** `glass`: over Today's light, which shows through. */
+export function Card({ style, padded = true, glass = false, ...props }: ViewProps & { padded?: boolean; glass?: boolean }) {
   const { colors, elevation } = useTheme();
-  return <View {...props} style={[{ backgroundColor: colors.surface, borderRadius: Radius.xl, borderCurve: 'continuous' }, elevation, padded && { padding: Space.xl }, style]} />;
+  return <View {...props} style={[{ backgroundColor: glass ? colors.glass : colors.surface, borderRadius: Radius.xl, borderCurve: 'continuous' }, elevation, padded && { padding: Space.xl }, style]} />;
 }
 
 export function Row({ style, gap = Space.sm, ...props }: ViewProps & { gap?: number }) {
@@ -282,7 +284,7 @@ export function IconButton({
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useTheme();
-  const bg = { surface: colors.surface2, inverted: colors.inverted, glass: 'rgba(0,0,0,0.35)', plain: 'transparent' }[variant];
+  const bg = { surface: colors.surface2, inverted: colors.inverted, glass: 'transparent', plain: 'transparent' }[variant];
   return (
     <Pressy
       onPress={onPress}
@@ -291,7 +293,8 @@ export function IconButton({
       accessibilityLabel={label}
       hitSlop={8}
       style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }, style]}>
-      {icon}
+      {variant === 'glass' ? <GlassFill radius={size / 2} color="rgba(0,0,0,0.35)" dark /> : null}
+      <View>{icon}</View>
     </Pressy>
   );
 }
@@ -450,7 +453,7 @@ export function Ring({ progress, size = 160, stroke = 14, color, track, children
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
-        <Circle cx={size / 2} cy={size / 2} r={radius} stroke={track ?? colors.surface2} strokeWidth={stroke} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={radius} stroke={track ?? colors.track} strokeWidth={stroke} fill="none" />
         <AnimatedCircle
           cx={size / 2}
           cy={size / 2}
@@ -477,7 +480,7 @@ export function Bar({ progress, color, height = 8 }: { progress: number; color: 
   }, [progress, value]);
   const fill = useAnimatedStyle(() => ({ width: `${value.value * 100}%` }));
   return (
-    <View style={{ height, borderRadius: height, backgroundColor: colors.surface2, overflow: 'hidden' }}>
+    <View style={{ height, borderRadius: height, backgroundColor: colors.track, overflow: 'hidden' }}>
       <Animated.View style={[{ height, borderRadius: height, backgroundColor: color }, fill]} />
     </View>
   );

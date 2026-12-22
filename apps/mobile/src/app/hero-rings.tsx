@@ -12,7 +12,7 @@ import { useSettings } from '@/lib/stores';
 import { NUTRIENT_COLORS, Space, useTheme } from '@/theme';
 
 /**
- * A long press on Today's card: which small rings sit under the big one. The
+ * A long press on Today's card: which small rings sit under the gauge. The
  * goal's is always there; the others are ticked here, six rings at most, and
  * the card follows at once. « Par défaut » goes back to the simple set.
  */

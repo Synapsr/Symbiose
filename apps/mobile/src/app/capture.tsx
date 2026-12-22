@@ -410,7 +410,7 @@ function TextMode({ destination, initial, hideCalories, when, onDone }: TextMode
   const shown = matching.usual.length || matching.favorites.length || matching.recent.length ? matching : lists;
 
   const mealRow = (meal: Meal, icon: ReactNode) => (
-    <Pressy key={meal.id} onPress={() => relogMeal(meal)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: Space.md, padding: Space.md, borderRadius: Radius.lg, backgroundColor: '#161618' }}>
+    <Pressy key={meal.id} onPress={() => relogMeal(meal)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: Space.md, padding: Space.md, borderRadius: Radius.lg, backgroundColor: NIGHT.surface }}>
       {icon}
       <Txt variant="label" style={{ color: WHITE, flex: 1 }} numberOfLines={1}>
         {meal.title}
@@ -424,10 +424,10 @@ function TextMode({ destination, initial, hideCalories, when, onDone }: TextMode
   );
 
   return (
-    <KeyboardAvoiding style={{ flex: 1, backgroundColor: '#0A0A0B', paddingTop: insets.top + 72, paddingBottom: insets.bottom + 72 }}>
+    <KeyboardAvoiding style={{ flex: 1, backgroundColor: NIGHT.bg, paddingTop: insets.top + 72, paddingBottom: insets.bottom + 72 }}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: Space.xl, gap: Space.xl }}>
         <View style={{ gap: Space.md }}>
-          <View style={{ backgroundColor: '#161618', borderRadius: Radius.xl, padding: Space.lg, gap: Space.md }}>
+          <View style={{ backgroundColor: NIGHT.surface, borderRadius: Radius.xl, padding: Space.lg, gap: Space.md }}>
             <TextInput
               value={text}
               onChangeText={setText}
@@ -479,7 +479,7 @@ function TextMode({ destination, initial, hideCalories, when, onDone }: TextMode
             </Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Space.sm }}>
               {shown.recent.slice(0, 18).map(({ key, item }) => (
-                <Pressy key={key} onPress={() => relogItem(item)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, maxWidth: '100%', paddingHorizontal: 14, borderRadius: Radius.pill, backgroundColor: '#161618' }}>
+                <Pressy key={key} onPress={() => relogItem(item)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, maxWidth: '100%', paddingHorizontal: 14, borderRadius: Radius.pill, backgroundColor: NIGHT.surface }}>
                   {item.emoji ? <Txt>{item.emoji}</Txt> : null}
                   <Txt variant="label" style={{ color: WHITE, flexShrink: 1 }} numberOfLines={1}>
                     {item.name}

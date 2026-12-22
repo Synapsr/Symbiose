@@ -128,7 +128,7 @@ function Item({ item, markerWidth, trailing, selectable }: { item: ListItem; mar
 
 /**
  * A line or two of AI text inside a Txt (a tip, a headline): its bold and italic kept, block marks
- * dropped. For Fraunces text, where bold has no face, use `plainText` instead.
+ * dropped. For Funnel Display text, where bold has no face, use `plainText` instead.
  */
 export function InlineProse({ text, streaming = false }: { text: string; streaming?: boolean }) {
   const typography = useFrenchSpacing();

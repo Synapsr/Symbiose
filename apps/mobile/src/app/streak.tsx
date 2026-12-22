@@ -1,14 +1,16 @@
 import type { ProgressSummary } from '@symbiose/shared';
 import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { Shield } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DayDot } from '@/components/progress/day-dot';
 import { FlameHero, RollingNumber } from '@/components/progress/flame-hero';
 import { Button, Row, Txt } from '@/components/ui';
+import { MOMENT_LIGHTS, Skyline } from '@/components/ui/horizon';
 import { useI18n } from '@/i18n';
 import { feedback } from '@/lib/feedback';
 import { FLAME_BEATS } from '@/lib/feedback-logic';
@@ -17,16 +19,18 @@ import { haptics } from '@/lib/haptics';
 import { dismiss } from '@/lib/nav';
 import { useProgress } from '@/lib/progress';
 import { flameLine } from '@/lib/progress-logic';
-import { Space, useTheme } from '@/theme';
+import { NightScene, Space, useTheme } from '@/theme';
 
 /** The screen's own fade comes first: the moment starts once it is in front. */
 const START_MS = 250;
 const IGNITE = START_MS + FLAME_BEATS.ignite;
 const COUNT = START_MS + FLAME_BEATS.count;
+/** White seen through, not a grey: it stays readable over the light. */
+const SOFT = 'rgba(255,255,255,0.84)';
 
 /**
  * « Ta flamme grandit », full screen, once a day after the day's first meal
- * (`useCelebrations`): the flame catches, the number turns, today's dot
+ * (`useCelebrations`): the night lights up, the flame catches, the number turns, today's dot
  * lights up, with its sound and its haptics on the same beats. With `next`,
  * a milestone was reached at the same time: « Continuer » opens it.
  */
@@ -36,14 +40,23 @@ export default function StreakScreen() {
   useEffect(() => {
     if (data && !data.streak.todayLogged) dismiss();
   }, [data]);
-  return data?.streak.todayLogged ? <Moment data={data} next={next} /> : null;
+  return data?.streak.todayLogged ? (
+    <NightScene value>
+      <StatusBar style="light" />
+      <Moment data={data} next={next} />
+    </NightScene>
+  ) : null;
 }
 
 function Moment({ data, next }: { data: ProgressSummary; next?: string }) {
   const { t, plural, locale } = useI18n();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
   const { streak } = data;
+  // The horizon just above the button, and the words above its light; a short screen has no room for it, and only a glow rises from the bottom.
+  const roomy = height > 800;
+  const horizon = roomy ? (height - insets.bottom - Space.lg - 56 - Space.xxl) / height : 1;
   const [lit, setLit] = useState(false);
   const yesterday = streak.week.at(-2)?.state;
   const bonus = streak.restEarnedToday ? 'earned' : yesterday === 'rest' ? 'kept' : null;
@@ -70,16 +83,17 @@ function Moment({ data, next }: { data: ProgressSummary; next?: string }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + Space.lg, paddingBottom: insets.bottom + Space.lg, paddingHorizontal: Space.xl }}>
+      <Skyline light={MOMENT_LIGHTS.streak} x={0.5} top={horizon} width={width} height={height} />
       <View
         accessible
         accessibilityLabel={`${plural('milestone.title.streak', streak.current)}. ${words}`}
-        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: Space.md }}>
+        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: Space.md, paddingBottom: roomy ? 80 : 0 }}>
         <FlameHero size={140} igniteAt={IGNITE} />
 
         <View style={{ alignItems: 'center', marginTop: -Space.lg }}>
           <RollingNumber from={Math.max(0, streak.current - 1)} to={streak.current} at={COUNT} />
           <Animated.View entering={FadeIn.delay(IGNITE).duration(300)}>
-            <Txt variant="label" tone="secondary" style={{ fontSize: 18 }}>
+            <Txt variant="label" color={SOFT} style={{ fontSize: 18 }}>
               {plural('progress.unit.streak', streak.current)}
             </Txt>
           </Animated.View>
@@ -91,7 +105,7 @@ function Moment({ data, next }: { data: ProgressSummary; next?: string }) {
               const today = i === streak.week.length - 1;
               return (
                 <View key={day.date} style={{ alignItems: 'center', gap: 6 }}>
-                  <Txt variant="caption" tone={today ? 'primary' : 'tertiary'} style={{ fontWeight: '600' }}>
+                  <Txt variant="caption" color={today ? colors.text : SOFT} style={{ fontWeight: '600' }}>
                     {weekdayInitial(day.date, locale)}
                   </Txt>
                   {today ? (
@@ -108,7 +122,7 @@ function Moment({ data, next }: { data: ProgressSummary; next?: string }) {
         </Animated.View>
 
         <Animated.View entering={FadeInDown.delay(COUNT + 250).duration(380)} style={{ maxWidth: 360, marginTop: Space.sm }}>
-          <Txt variant="accent" tone="secondary" style={{ fontSize: 20, lineHeight: 27, textAlign: 'center' }}>
+          <Txt variant="accent" color={colors.text} style={{ fontSize: 20, lineHeight: 27, textAlign: 'center' }}>
             {words}
           </Txt>
         </Animated.View>

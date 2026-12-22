@@ -25,12 +25,12 @@
       "entitlements": {
         "com.apple.security.application-groups": ["group.io.synapsr.symbiose"]
       },
-      "buildNumber": "23",
+      "buildNumber": "25",
       "appleTeamId": "3RZSUHDN87"
     },
     "android": {
       "package": "io.synapsr.symbiose",
-      "versionCode": 6,
+      "versionCode": 8,
       "adaptiveIcon": {
         "backgroundColor": "#2C3036",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -71,11 +71,11 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F5F4F0",
+          "backgroundColor": "#F2F5F5",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 120,
           "dark": {
-            "backgroundColor": "#0A0A0B",
+            "backgroundColor": "#06090A",
             "image": "./assets/images/splash-icon-dark.png"
           }
         }

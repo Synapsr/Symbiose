@@ -4,13 +4,14 @@ import { View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { IconButton, Pressy, Txt } from '@/components/ui';
+import { Horizon, MOMENT_LIGHTS } from '@/components/ui/horizon';
 import { useI18n } from '@/i18n';
 import { useProgress } from '@/lib/progress';
 import { recapInvite } from '@/lib/recap-logic';
 import { useSettings } from '@/lib/stores';
 import { Radius, Space } from '@/theme';
 
-import { GradientFill, RECAP_GRADIENTS, useRecapWords } from './look';
+import { useRecapWords } from './look';
 
 /**
  * « Ta rétro » is ready: offered on Today until it is opened, or waved away
@@ -27,8 +28,8 @@ export function RecapInvite({ today }: { today: string }) {
   if (!recap) return null;
   const title = words.title(recap);
   return (
-    <Animated.View entering={FadeIn.duration(260)} exiting={FadeOut.duration(180)} style={{ borderRadius: Radius.lg, borderCurve: 'continuous', overflow: 'hidden' }}>
-      <GradientFill colors={RECAP_GRADIENTS[recap.kind]} />
+    <Animated.View entering={FadeIn.duration(260)} exiting={FadeOut.duration(180)} style={{ borderRadius: Radius.lg, borderCurve: 'continuous', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
+      <Horizon light={MOMENT_LIGHTS[recap.kind]} width={360} height={190} x={0.62} top={0.95} />
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Pressy
           onPress={() => router.push({ pathname: '/recap', params: { id: recap.id } })}

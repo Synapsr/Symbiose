@@ -36,14 +36,14 @@ export function StreakPill({ day }: { day: DaySummary | undefined }) {
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={t('progress.open')}
-      style={[{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.surface, borderRadius: Radius.pill, paddingHorizontal: Space.md, height: 34 }, elevation]}>
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.glass, borderRadius: Radius.pill, paddingHorizontal: Space.md, height: 36 }, elevation]}>
       {/* The flame lights up with today's first meal: a small pop (never on the way in, only when it changes). */}
       <LayoutAnimationConfig skipEntering>
         <Animated.View key={lit ? 'lit' : 'waiting'} entering={ZoomIn.springify().damping(10)}>
           <Flame size={15} color={color} fill={lit ? color : 'transparent'} />
         </Animated.View>
       </LayoutAnimationConfig>
-      <Txt variant="label" style={{ fontVariant: ['tabular-nums'] }}>
+      <Txt variant="label" style={{ fontSize: 15 }}>
         {count}
       </Txt>
     </Pressy>

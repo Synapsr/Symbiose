@@ -212,7 +212,7 @@ function Pill({
           paddingHorizontal: 8,
           borderRadius: Radius.pill,
           borderCurve: 'continuous',
-          backgroundColor: active ? colors.surface2 : colors.surface,
+          backgroundColor: active ? colors.surface2 : colors.glass,
         },
         active ? null : elevation,
       ]}>

@@ -1,43 +1,67 @@
 import { heroNutrient as sharedHero, type DaySummary, type GoalPlan, type NutrientKey, type NutrientProgress } from '@symbiose/shared';
 import { router } from 'expo-router';
+import { Check } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { Gauge, GAUGE_MAX } from '@/components/today/gauge';
 import { AnimatedNumber, Card, Dot, Glow, Pressy, Ring, Row, Txt } from '@/components/ui';
 import { useI18n, type TranslationKey } from '@/i18n';
 import { formatAmount, formatNumber, unitOf } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { dragPosition, heroChoice, heroIndex, heroPages, snapPage } from '@/lib/hero-logic';
 import { useSettings } from '@/lib/stores';
-import { Fonts, Motion, NUTRIENT_COLORS, Radius, Space, useTheme, type Palette } from '@/theme';
+import { Fonts, Motion, nutrientLight, Radius, Space, useTheme } from '@/theme';
 
 /** The goal decides the hero metric; shared with the server so the watch and widgets agree. */
 export function heroNutrient(day: DaySummary, plan: GoalPlan | null, hideCalories: boolean): NutrientKey {
   return sharedHero(day.progress, plan, hideCalories);
 }
 
-const colorFor = (key: NutrientKey, accent: string) => (key === 'kcal' ? accent : NUTRIENT_COLORS[key]);
-
-const PAD = Space.lg + 2;
 /** A page lands like native paging: quick, with no visible bounce. */
 const PAGE_SPRING = { damping: 30, stiffness: 260, mass: 1 } as const;
+/** The gauge stays put, only its light and its words change: a page is a shorter way than the card's width. */
+const TRAVEL = 0.62;
+
+/** What the hero shows, and where it stands: shared by the card and the light behind the screen (`Aura`). */
+export interface Hero {
+  views: PageView[];
+  /** The page it rests on. */
+  index: number;
+  /** Where it stands between two pages (1.5: half way from the second to the third). */
+  position: SharedValue<number>;
+}
+
+export function useHero(day: DaySummary | undefined, plan: GoalPlan | null, hideCalories: boolean): Hero {
+  const { t, locale } = useI18n();
+  const { colors, scheme } = useTheme();
+  const saved = useSettings((s) => s.heroPage);
+  const chosen = useSettings((s) => s.heroRings);
+  const pages = day ? heroPages(plan, hideCalories, chosen).filter((key) => day.progress.some((p) => p.nutrient === key)) : [];
+  const index = heroIndex(pages, saved);
+  const position = useSharedValue(index);
+  const views = pages.map((key) => pageView(day!.progress.find((p) => p.nutrient === key)!, day!.meals.length === 0, t, locale, nutrientLight(key, scheme), colors.warning));
+  return { views, index, position };
+}
 
 /**
- * The hero: what's left today for one nutrient in a big ring, and every
- * nutrient of the day as a small ring in one row under it, so sugars, protein
- * and fibre are read together. One card, not two. It opens on the goal's
- * nutrient; a small ring tapped, or a horizontal swipe, brings another into the
- * big ring (the row's tinted cell follows). The choice is remembered
- * (`heroPage`) until the goal changes. The day line above it stays on the goal.
+ * The hero: what's left today for one nutrient, in the middle of a gauge whose
+ * ticks light up as the day fills, and every nutrient of the day as a small
+ * ring in one row under it, so sugars, protein and fibre are read together. It
+ * opens on the goal's nutrient; a small ring tapped, or a horizontal swipe,
+ * brings another into the gauge: the light slides to its value and takes its
+ * colour, the whole top of the screen with it (`Aura`), and the row's tinted
+ * cell follows. The choice is remembered (`heroPage`) until the goal changes.
+ * The day line under it stays on the goal.
  * Which rings: a simple default (the goal, calories, protein, fibre), or the
  * person's own, chosen with a long press on the card (`heroRings`, `hero-rings.tsx`).
- * A small ring says what its big ring would: what's left, « +5 » once a limit
+ * A small ring says what the gauge would: what's left, « +5 » once a limit
  * is passed, ✓ once a minimum is reached. Before the first meal that is the
  * whole budget: a day starts with it, not with a row of zeros.
- * A goal reached today lights the ring up for a moment (`glow`, from `useGoalRewards`).
+ * A goal reached today lights the gauge up for a moment (`glow`, from `useGoalRewards`).
  * `hint` lets the card show, once ever, that it turns: it peeks at the next page.
  *
  * The swipe is a Gesture Handler pan that activates after 10 pt sideways, on the UI thread. Today's
@@ -46,47 +70,31 @@ const PAGE_SPRING = { damping: 30, stiffness: 260, mass: 1 } as const;
  * also skips the day swipe for a touch that started on the card (`onTouchStart`), the web's only
  * guard. Vertical drags fail the pan and scroll the screen.
  */
-export function EnergyCard({
-  day,
-  plan,
-  hideCalories,
-  glow,
-  hint = false,
-}: {
-  day: DaySummary;
-  plan: GoalPlan | null;
-  hideCalories: boolean;
-  glow?: SharedValue<number>;
-  hint?: boolean;
-}) {
+export function EnergyCard({ hero, glow, hint = false }: { hero: Hero; glow?: SharedValue<number>; hint?: boolean }) {
   const { t, locale, nutrient } = useI18n();
-  const { colors } = useTheme();
   const window = useWindowDimensions();
   const reduced = useReducedMotion();
   const saved = useSettings((s) => s.heroPage);
   const hinted = useSettings((s) => s.heroHinted);
-  const chosen = useSettings((s) => s.heroRings);
   const set = useSettings((s) => s.set);
 
-  const pages = heroPages(plan, hideCalories, chosen).filter((key) => day.progress.some((p) => p.nutrient === key));
+  const { views, index, position } = hero;
+  const pages = views.map((view) => view.key);
   const count = pages.length;
-  const index = heroIndex(pages, saved);
-  const fresh = day.meals.length === 0;
-  const views = pages.map((key) => pageView(day.progress.find((p) => p.nutrient === key)!, fresh, t, locale, colors));
 
-  // A page is the card's width: guessed from the window (Today is one column, at most 640 wide) until measured.
+  // The card's width: guessed from the window (Today is one column, at most 640 wide) until measured.
   const [measured, setMeasured] = useState(0);
   const width = measured || Math.min(window.width, 640) - Space.lg * 2;
+  const size = Math.min(width - Space.xl, GAUGE_MAX);
+  const travel = Math.min(width, 420) * TRAVEL;
 
-  /** Where the strip of pages stands, in pages (1.5: half way from the second to the third). */
-  const position = useSharedValue(index);
-  /** The page it rests on, or is heading to. */
-  const target = useSharedValue(index);
+  /** The page it rests on, or is heading to; none until the card is there. */
+  const target = useSharedValue(-1);
   const start = useSharedValue(0);
   /** Where the finger touched down: Android's pan counts from its activation, the card from the touch. */
   const down = useSharedValue(0);
 
-  // The pages changed under the choice (a new plan, calories hidden): the card simply shows it.
+  // The day just loaded, or the pages changed under the choice (a new plan, calories hidden): the card simply shows it.
   useEffect(() => {
     if (target.get() === index) return;
     target.set(index);
@@ -122,10 +130,10 @@ export function EnergyCard({
       start.set(position.value);
     })
     .onUpdate((e) => {
-      position.set(dragPosition(start.value, -(e.absoluteX - down.value) / width, count));
+      position.set(dragPosition(start.value, -(e.absoluteX - down.value) / travel, count));
     })
     .onEnd((e) => {
-      const velocity = Math.max(-6, Math.min(6, -e.velocityX / width));
+      const velocity = Math.max(-6, Math.min(6, -e.velocityX / travel));
       const from = target.value;
       const next = snapPage(position.value, velocity, from, count);
       target.set(next);
@@ -165,8 +173,6 @@ export function EnergyCard({
     if (Platform.OS === 'android') AccessibilityInfo.announceForAccessibility(spoken[next]!);
   };
 
-  const strip = useAnimatedStyle(() => ({ transform: [{ translateX: -position.value * width }] }));
-
   return (
     <GestureDetector gesture={Gesture.Race(pan, hold)}>
       <Animated.View
@@ -179,35 +185,34 @@ export function EnergyCard({
         onAccessibilityAction={(e) => {
           if (e.nativeEvent.actionName === 'customize') customize();
           else go(index + (e.nativeEvent.actionName === 'increment' ? 1 : -1));
-        }}>
-        <Card padded={false} style={{ overflow: 'hidden' }}>
+        }}
+        style={{ gap: Space.lg }}>
+        {/* The card speaks for its pages (above); TalkBack would otherwise stop on each number too. */}
+        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ alignItems: 'center' }}>
+          <Bloom glow={glow} size={size}>
+            {/* A full gauge shines from end to end: kept for a goal reached, a limit passed stays calm. */}
+            <Gauge ratios={views.map((view) => (view.over ? Math.min(view.progress.ratio, 0.999) : view.progress.ratio))} colors={views.map((view) => view.color)} position={position} glow={glow} size={size} />
+          </Bloom>
           {views.map((view, i) => (
-            <PageGlow key={view.key} page={i} position={position} color={view.color} />
+            <Reading key={view.key} view={view} page={i} position={position} size={size} />
           ))}
-          {/* The card speaks for its pages (above); TalkBack would otherwise stop on each ring too. */}
-          <Animated.View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[{ flexDirection: 'row', width: width * count }, strip]}>
-            {views.map((view) => (
-              <View key={view.key} style={{ width, paddingHorizontal: PAD, paddingTop: PAD, paddingBottom: count > 1 ? Space.xs : PAD, justifyContent: 'center' }}>
-                <HeroPage view={view} glow={glow} />
-              </View>
-            ))}
-          </Animated.View>
-          {count > 1 ? <RingRow views={views} position={position} selected={index} onSelect={go} /> : null}
-        </Card>
+        </View>
+        {count > 1 ? <RingRow views={views} position={position} selected={index} onSelect={go} /> : null}
       </Animated.View>
     </GestureDetector>
   );
 }
 
-interface PageView {
+export interface PageView {
   key: NutrientKey;
   progress: NutrientProgress;
-  isKcal: boolean;
   over: boolean;
   reachedMin: boolean;
   remaining: number;
-  /** The ring's colour: the nutrient's own, the warning once a limit is passed. */
+  /** The gauge's colour: the nutrient's own, the warning once a limit is passed. */
   color: string;
+  /** The nutrient's own colour, whatever the day. */
+  tint: string;
   formatCenter: (value: number) => string;
   centerLabel: string;
   /** « 16 g restants », said in one piece. */
@@ -221,7 +226,8 @@ function pageView(
   fresh: boolean,
   t: (key: TranslationKey, params?: Record<string, string | number>) => string,
   locale: 'fr' | 'en',
-  colors: Palette,
+  tint: string,
+  warning: string,
 ): PageView {
   const key = p.nutrient;
   const isKcal = key === 'kcal';
@@ -243,11 +249,11 @@ function pageView(
   return {
     key,
     progress: p,
-    isKcal,
     over,
     reachedMin,
     remaining,
-    color: over && kind !== 'min' ? colors.warning : colorFor(key, colors.accent),
+    color: over && kind !== 'min' ? warning : tint,
+    tint,
     formatCenter,
     centerLabel,
     center: reachedMin ? centerLabel : `${formatCenter(Math.abs(remaining))} ${centerLabel}`,
@@ -255,90 +261,80 @@ function pageView(
   };
 }
 
-/** One page: the big ring, the nutrient's name and its numbers beside it. */
-function HeroPage({ view, glow }: { view: PageView; glow?: SharedValue<number> }) {
+/**
+ * A page's words, in the gauge: the number, what it counts, and the nutrient
+ * with its numbers in the opening. They slip away as the page turns, and the
+ * next one's arrive from the side the finger pulls them from.
+ */
+function Reading({ view, page, position, size }: { view: PageView; page: number; position: SharedValue<number>; size: number }) {
   const { nutrient } = useI18n();
-  const { colors } = useTheme();
-  const centerValue = view.formatCenter(Math.abs(view.remaining));
+  const style = useAnimatedStyle(() => {
+    const away = page - position.value;
+    return { opacity: Math.max(0, 1 - 2.1 * Math.abs(away)), transform: [{ translateX: away * 72 }, { scale: 1 - 0.08 * Math.min(1, Math.abs(away)) }] };
+  });
+  const length = view.formatCenter(Math.abs(view.remaining)).length;
+  const fontSize = Math.round(size * (length <= 3 ? 0.28 : length === 4 ? 0.245 : 0.21));
   return (
-    <Row gap={PAD}>
-      <RingSwell glow={glow}>
-        <Ring progress={view.progress.ratio} size={RING} stroke={11} color={view.color}>
-          {view.reachedMin ? (
-            <Txt variant="display" style={{ fontSize: 34 }}>
-              ✓
-            </Txt>
-          ) : (
-            <AnimatedNumber value={Math.abs(view.remaining)} format={view.formatCenter} style={{ fontSize: centerValue.length > 4 ? 27 : 34, lineHeight: 40 }} />
-          )}
-          <Txt variant="caption" tone={view.over ? 'warning' : 'secondary'} numberOfLines={2} style={{ textAlign: 'center', fontSize: 12, lineHeight: 15, maxWidth: 84 }}>
-            {view.centerLabel}
-          </Txt>
-        </Ring>
-      </RingSwell>
-
-      <View style={{ flex: 1, gap: 4 }}>
-        <Row gap={6}>
-          <Dot color={colorFor(view.key, colors.accent)} />
-          <Txt variant="overline" tone="secondary" numberOfLines={1} style={{ flexShrink: 1 }}>
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center' }, style]}>
+      <View style={{ height: size * 0.68, paddingTop: size * 0.1, alignItems: 'center', justifyContent: 'center' }}>
+        {view.reachedMin ? (
+          <View style={{ height: Math.round(size * 0.3), justifyContent: 'center' }}>
+            <Check size={size * 0.24} color={view.color} strokeWidth={2.6} />
+          </View>
+        ) : (
+          <AnimatedNumber value={Math.abs(view.remaining)} format={view.formatCenter} maxFontSizeMultiplier={1.1} style={{ fontFamily: Fonts.gauge, fontSize, lineHeight: Math.round(fontSize * 1.08), letterSpacing: -fontSize * 0.05 }} />
+        )}
+        <Txt variant="label" tone={view.over ? 'warning' : 'secondary'} numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontSize: 15 }}>
+          {view.centerLabel}
+        </Txt>
+      </View>
+      <View style={{ position: 'absolute', bottom: 0, alignItems: 'center', gap: 1 }}>
+        <Row gap={7}>
+          <Dot color={view.tint} size={7} />
+          <Txt variant="label" numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontSize: 16 }}>
             {nutrient(view.key)}
           </Txt>
         </Row>
-        <Txt variant="label" tone={view.over ? 'warning' : 'primary'} numberOfLines={2} style={{ fontSize: 16, lineHeight: 21, fontVariant: ['tabular-nums'] }}>
+        <Txt variant="caption" tone={view.over ? 'warning' : 'secondary'} numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontVariant: ['tabular-nums'] }}>
           {view.summary}
         </Txt>
       </View>
-    </Row>
-  );
-}
-
-/** The page's light behind the card, handing over to the next one's as the pages turn. */
-function PageGlow({ page, position, color }: { page: number; position: SharedValue<number>; color: string }) {
-  const style = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - Math.abs(position.value - page)) }));
-  return (
-    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, style]}>
-      <Glow color={color} size={260} opacity={0.2} style={{ left: -80, top: -80 }} />
     </Animated.View>
   );
 }
 
 /**
- * Every nutrient of the hero as a small ring, in the pages' order. The one in the big ring sits on
+ * Every nutrient of the hero as a small ring, in the pages' order. The one in the gauge sits on
  * a tint of its colour, which slides from cell to cell with the swipe. A tap brings a ring up.
  */
 function RingRow({ views, position, selected, onSelect }: { views: PageView[]; position: SharedValue<number>; selected: number; onSelect: (index: number) => void }) {
   return (
-    <Row gap={0} style={{ alignItems: 'stretch', paddingHorizontal: ROW_INSET, paddingBottom: ROW_INSET }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+    <Card padded={false} glass style={{ flexDirection: 'row', padding: ROW_INSET }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       {views.map((view, i) => (
         <SmallRing key={view.key} view={view} page={i} position={position} selected={i === selected} onPress={() => onSelect(i)} />
       ))}
-    </Row>
+    </Card>
   );
 }
 
 function SmallRing({ view, page, position, selected, onPress }: { view: PageView; page: number; position: SharedValue<number>; selected: boolean; onPress: () => void }) {
   const { nutrient } = useI18n();
-  const { colors, scheme } = useTheme();
-  const tint = colorFor(view.key, colors.accent);
-  const shade = useAnimatedStyle(() => ({ opacity: (scheme === 'dark' ? 0.16 : 0.1) * Math.max(0, 1 - Math.abs(position.value - page)) }));
+  const { scheme } = useTheme();
+  const shade = useAnimatedStyle(() => ({ opacity: (scheme === 'dark' ? 0.2 : 0.13) * Math.max(0, 1 - Math.abs(position.value - page)) }));
   const value = view.over ? `+${view.formatCenter(Math.abs(view.remaining))}` : view.formatCenter(Math.abs(view.remaining));
   return (
     <Pressy haptic={false} onPress={onPress} hitSlop={{ top: 4, bottom: 4 }} style={{ flex: 1, alignItems: 'center', gap: 6, paddingTop: Space.md, paddingBottom: Space.sm + 2, paddingHorizontal: 2 }}>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: tint, borderRadius: CELL_RADIUS, borderCurve: 'continuous' }, shade]} />
-      <Ring progress={view.progress.ratio} size={SMALL} stroke={4} color={view.color}>
-        <Txt
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.6}
-          tone={view.over ? 'warning' : 'primary'}
-          style={{ fontFamily: Fonts.rounded, fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'], maxWidth: SMALL - 13, textAlign: 'center' }}>
-          {view.reachedMin ? '✓' : value}
-        </Txt>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: view.tint, borderRadius: CELL_RADIUS, borderCurve: 'continuous' }, shade]} />
+      <Ring progress={view.progress.ratio} size={SMALL} stroke={3.5} color={view.color}>
+        {view.reachedMin ? (
+          <Check size={17} color={view.color} strokeWidth={3} />
+        ) : (
+          <Txt variant="label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} tone={view.over ? 'warning' : 'primary'} style={{ fontSize: 12, letterSpacing: -0.3, maxWidth: SMALL - 11, textAlign: 'center' }}>
+            {value}
+          </Txt>
+        )}
       </Ring>
-      <Txt
-        numberOfLines={2}
-        tone={selected ? 'primary' : 'secondary'}
-        style={{ fontSize: 11, lineHeight: 13, fontWeight: selected ? '600' : '400', textAlign: 'center' }}>
+      <Txt numberOfLines={2} tone={selected ? 'primary' : 'secondary'} style={{ fontSize: 11, lineHeight: 13, fontWeight: selected ? '600' : '400', textAlign: 'center' }}>
         {nutrient(view.key)}
       </Txt>
     </Pressy>
@@ -346,27 +342,25 @@ function SmallRing({ view, page, position, selected, onPress }: { view: PageView
 }
 
 const SMALL = 42;
-/** The row sits this far from the card's edges; its cells round off concentrically with the card. */
-const ROW_INSET = Space.sm + 2;
+/** The row's cells round off concentrically with their card. */
+const ROW_INSET = 6;
 const CELL_RADIUS = Radius.xl - ROW_INSET;
 
-const RING = 118;
-const HALO = 300;
-
-/** The ring with its reward: a halo of the accent blooms behind it and the ring swells a hair, then both settle. */
-function RingSwell({ glow, children }: { glow?: SharedValue<number>; children: ReactNode }) {
+/** The gauge with its reward: a halo of the accent blooms behind it and it swells a hair, then both settle. */
+function Bloom({ glow, size, children }: { glow?: SharedValue<number>; size: number; children: ReactNode }) {
   const { colors, scheme } = useTheme();
-  const halo = useAnimatedStyle(() => {
+  const halo = size * 1.5;
+  const bloom = useAnimatedStyle(() => {
     const g = glow?.value ?? 0;
     return { opacity: g, transform: [{ scale: 0.55 + 0.45 * g }] };
   });
-  const swell = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.045 * (glow?.value ?? 0) }] }));
+  const swell = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.03 * (glow?.value ?? 0) }] }));
   if (!glow) return children;
   return (
-    <View style={{ width: RING, height: RING }}>
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: (RING - HALO) / 2, top: (RING - HALO) / 2, width: HALO, height: HALO }, halo]}>
+    <View>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: (size - halo) / 2, top: (size - halo) / 2, width: halo, height: halo }, bloom]}>
         {/* The dark accent is brighter: a lighter touch there. */}
-        <Glow color={colors.accent} size={HALO} opacity={scheme === 'dark' ? 0.36 : 0.55} />
+        <Glow color={colors.accent} size={halo} opacity={scheme === 'dark' ? 0.36 : 0.5} />
       </Animated.View>
       <Animated.View style={swell}>{children}</Animated.View>
     </View>

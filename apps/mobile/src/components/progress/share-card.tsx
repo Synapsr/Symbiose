@@ -1,8 +1,9 @@
 import type { MilestoneFamily } from '@symbiose/shared';
 import type { Ref } from 'react';
-import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop, Text } from 'react-native-svg';
+import Svg, { G, Path, Text } from 'react-native-svg';
 
 import { BOURGEON, bourgeonPath } from '@/components/ui/bourgeon-path';
+import { HorizonDrawing, MOMENT_LIGHTS } from '@/components/ui/horizon';
 import { Fonts } from '@/theme';
 
 /** The shared image: 4:5, the size a feed and a story both take without cropping. */
@@ -20,13 +21,6 @@ const GLYPHS: Record<MilestoneFamily, string[]> = {
   ],
 };
 
-/** Each family's light, from top left to bottom right (its celebration's confetti and halo take it too). */
-export const GRADIENTS: Record<MilestoneFamily, [string, string]> = {
-  streak: ['#FFB547', '#E2560F'],
-  days: ['#3CCB9C', '#0B6B59'],
-  cravings: ['#A493FF', '#5B43D6'],
-};
-
 const LOGO = bourgeonPath(BOURGEON.c1x, BOURGEON.c1y, BOURGEON.r1, BOURGEON.c2x, BOURGEON.c2y, BOURGEON.r2, BOURGEON.rf);
 const GLYPH_SCALE = 9;
 
@@ -36,24 +30,15 @@ const GLYPH_SCALE = 9;
  * same drawing is the preview on screen and, through `toDataURL`, the PNG.
  */
 export function ShareCard({ ref, family, value, unit, date, width }: { ref?: Ref<Svg>; family: MilestoneFamily; value: number; unit: string; date: string; width: number }) {
-  const [from, to] = GRADIENTS[family];
   const glyphSize = 24 * GLYPH_SCALE;
   return (
     <Svg ref={ref} width={width} height={(width * CARD.height) / CARD.width} viewBox={`0 0 ${CARD.width} ${CARD.height}`}>
-      <Defs>
-        <LinearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor={from} />
-          <Stop offset="1" stopColor={to} />
-        </LinearGradient>
-      </Defs>
-      <Rect x={0} y={0} width={CARD.width} height={CARD.height} fill="url(#bg)" />
-      <Circle cx={930} cy={170} r={330} fill="#FFFFFF" fillOpacity={0.08} />
-      <Circle cx={90} cy={1290} r={280} fill="#FFFFFF" fillOpacity={0.06} />
+      <HorizonDrawing light={MOMENT_LIGHTS[family]} width={CARD.width} height={CARD.height} top={0.9} />
 
       <G transform="translate(92 92) scale(0.95)">
         <Path d={LOGO} fill="#FFFFFF" />
       </G>
-      <Text x={210} y={162} fill="#FFFFFF" fontSize={60} fontFamily={Fonts.title} fontWeight="600">
+      <Text x={210} y={162} fill="#FFFFFF" fontSize={60} fontFamily={Fonts.title}>
         Symbiose
       </Text>
 
@@ -63,16 +48,16 @@ export function ShareCard({ ref, family, value, unit, date, width }: { ref?: Ref
         ))}
       </G>
 
-      <Text x={CARD.width / 2} y={900} fill="#FFFFFF" fontSize={value >= 1000 ? 280 : 340} fontFamily={Fonts.display} fontWeight="700" textAnchor="middle">
+      <Text x={CARD.width / 2} y={900} fill="#FFFFFF" fontSize={value >= 1000 ? 280 : 340} fontFamily={Fonts.display} textAnchor="middle">
         {String(value)}
       </Text>
-      <Text x={CARD.width / 2} y={1000} fill="#FFFFFF" fontSize={76} fontFamily={Fonts.title} fontWeight="600" textAnchor="middle">
+      <Text x={CARD.width / 2} y={1000} fill="#FFFFFF" fontSize={76} fontFamily={Fonts.title} textAnchor="middle">
         {unit}
       </Text>
-      <Text x={CARD.width / 2} y={1078} fill="#FFFFFF" fillOpacity={0.75} fontSize={42} fontFamily={Fonts.accent} fontStyle="italic" textAnchor="middle">
+      <Text x={CARD.width / 2} y={1078} fill="#FFFFFF" fillOpacity={0.75} fontSize={42} fontFamily={Fonts.accent} textAnchor="middle">
         {date}
       </Text>
-      <Text x={CARD.width / 2} y={1272} fill="#FFFFFF" fillOpacity={0.7} fontSize={34} letterSpacing={2} textAnchor="middle">
+      <Text x={CARD.width / 2} y={1272} fill="#FFFFFF" fillOpacity={0.7} fontSize={34} fontFamily={Fonts.accent} letterSpacing={2} textAnchor="middle">
         symbiose.synapsr.io
       </Text>
     </Svg>

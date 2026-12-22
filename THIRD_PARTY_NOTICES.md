@@ -5,12 +5,19 @@ brand artwork are original work. It also ships or uses the following
 third-party material. Libraries installed from npm keep their own licences,
 which you'll find in `node_modules` after `pnpm install`.
 
+## Funnel Display
+
+The display typeface of the app and its widgets. The app loads it through
+[`@expo-google-fonts/funnel-display`](https://github.com/expo/google-fonts), and
+the widgets bundle `apps/mobile/targets/controls/FunnelDisplay-SemiBold.ttf`.
+
+Copyright 2024 The Funnel Project Authors (https://github.com/Dicotype/Funnel).
+Licensed under the SIL Open Font License, Version 1.1 (below).
+
 ## Fraunces
 
-The display typeface of the app, its widgets and the website. The app loads it
-through [`@expo-google-fonts/fraunces`](https://github.com/expo/google-fonts),
-the website through [`@fontsource-variable/fraunces`](https://fontsource.org/fonts/fraunces),
-and the widgets bundle `apps/mobile/targets/controls/Fraunces-Bold.ttf`. The
+The display typeface of the website, through
+[`@fontsource-variable/fraunces`](https://fontsource.org/fonts/fraunces). The
 « symbiose » wordmark (in the app, `docs/brand/` and the website) is drawn
 from its outlines.
 

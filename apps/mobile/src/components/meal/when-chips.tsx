@@ -7,7 +7,7 @@ import { Pressy, Txt } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { formatDay } from '@/lib/format';
 import { hhmm, type TimePreset } from '@/lib/when-logic';
-import { Radius, Space } from '@/theme';
+import { NIGHT, Radius, Space } from '@/theme';
 
 const WHITE = '#FFFFFF';
 
@@ -50,7 +50,7 @@ export function WhenChips({ presets, selected, onSelect }: { presets: TimePreset
             onPress={() => onSelect(preset.key)}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
-            style={{ height: 36, paddingHorizontal: 14, borderRadius: Radius.pill, backgroundColor: on ? WHITE : '#161618', justifyContent: 'center' }}>
+            style={{ height: 36, paddingHorizontal: 14, borderRadius: Radius.pill, backgroundColor: on ? WHITE : NIGHT.surface, justifyContent: 'center' }}>
             <Txt variant="label" style={{ color: on ? '#000' : 'rgba(255,255,255,0.75)', fontSize: 14 }}>
               {t(preset.key)}
             </Txt>

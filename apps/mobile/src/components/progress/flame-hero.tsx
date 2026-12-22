@@ -86,7 +86,7 @@ export function FlameHero({ size = 150, igniteAt = 0 }: { size?: number; igniteA
   return (
     <Pressable onPress={fanIt} accessible={false} style={{ width: size * 2, height: height * 1.5, alignItems: 'center', justifyContent: 'flex-end' }}>
       <Animated.View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }, halo]}>
-        <Glow color="#FF9A3D" size={size * 2.3} opacity={0.42} />
+        <Glow color="#FF6A1A" size={size * 2.6} opacity={0.4} />
       </Animated.View>
 
       <View style={{ width: size, height, marginBottom: height * 0.18 }}>

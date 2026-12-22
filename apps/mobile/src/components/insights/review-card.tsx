@@ -73,7 +73,7 @@ export function ReviewCard({ today, hideCalories }: { today: string; hideCalorie
     ];
     const refreshing = write.isPending;
     return (
-      <Card style={{ gap: Space.lg }}>
+      <Card glass style={{ gap: Space.lg }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <Row gap={6} style={{ flexShrink: 1 }}>
             <Sparkles size={14} color={colors.accentText} />
