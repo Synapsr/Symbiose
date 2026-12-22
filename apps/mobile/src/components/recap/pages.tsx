@@ -63,6 +63,9 @@ function Name({ step, children }: { step: number; children: string }) {
   );
 }
 
+/** How far a number's glow goes. An iPhone cuts it at the text's own box, so the box is made larger by as much, without taking more room. */
+const GLOW = 44;
+
 /** A number that counts up once its page is in front. */
 function CountUp({ to, light, fontSize = 112 }: { to: number; light: HorizonLight; fontSize?: number }) {
   const { locale } = useI18n();
@@ -76,7 +79,7 @@ function CountUp({ to, light, fontSize = 112 }: { to: number; light: HorizonLigh
       value={value}
       format={(n) => formatNumber(Math.round(n), locale)}
       color={WHITE}
-      style={{ fontSize, lineHeight: Math.round(fontSize * 1.14), letterSpacing: -4, textAlign: 'center', textShadowColor: light.mid, textShadowRadius: 44, textShadowOffset: { width: 0, height: 0 } }}
+      style={{ fontSize, lineHeight: Math.round(fontSize * 1.14), letterSpacing: -4, textAlign: 'center', textShadowColor: light.mid, textShadowRadius: GLOW, textShadowOffset: { width: 0, height: 0 }, padding: GLOW * 1.5, margin: -GLOW * 1.5 }}
     />
   );
 }
