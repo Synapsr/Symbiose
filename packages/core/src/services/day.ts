@@ -16,6 +16,7 @@ import {
   mealHabits,
   mealTotals,
   NUTRIENT_KEYS,
+  roundNutrient,
   roundNutrients,
   startOfWeek,
   sumNutrients,
@@ -171,7 +172,7 @@ function weekMarks(db: Db, userId: string, row: ReturnType<typeof resolveUser>['
     days: [...eaten.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, amount]) => {
       const activeKcal = active.get(day) ?? workoutsKcal(sessions.filter((w) => w.localDate === day));
       const { targets } = computeTargets(profile, plan, { activeKcal, adaptiveKcal: adaptive?.shiftOn(day) });
-      return { date: day, kept: keepsTarget(targets[nutrient], amount) };
+      return { date: day, kept: keepsTarget(targets[nutrient], roundNutrient(nutrient, amount)) };
     }),
   };
 }

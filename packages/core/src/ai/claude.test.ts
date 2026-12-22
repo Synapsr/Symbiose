@@ -154,6 +154,8 @@ describe('Claude adapter', () => {
     await expect(ai().analyzeMeal(mealInput)).rejects.toMatchObject({ status: 424, code: 'ai_bad_output' });
     // The tokens were billed, so they are counted.
     expect(usage.map((u) => [u.feature, u.inputTokens])).toEqual([['meal', 1200], ['meal', 1200], ['meal', 1200]]);
+    // An answer the app can't use is a failure in the numbers too.
+    expect(usage[0]).toMatchObject({ ok: false, error: 'ai_bad_output' });
   });
 
   it('asks once more when the answer never matched the schema', async () => {
@@ -161,7 +163,7 @@ describe('Claude adapter', () => {
     respond = (body) => (requests.length === 1 ? missed() : defaultResponse(body));
     expect(await ai().analyzeMeal(mealInput)).toEqual(mealOutput);
     expect(requests).toHaveLength(2);
-    expect(usage).toHaveLength(2);
+    expect(usage.map((u) => [u.ok, u.inputTokens])).toEqual([[false, 1200], [true, 1200]]);
 
     requests = [];
     respond = missed;

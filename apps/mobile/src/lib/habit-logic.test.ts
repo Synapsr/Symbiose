@@ -51,7 +51,7 @@ describe('habitsFor', () => {
 });
 
 describe('narrowed', () => {
-  const names = ['Pâtes carbonara', 'Café au lait', 'Pâte à tartiner'];
+  const names = ['Pâtes carbonara', 'Café au lait', 'Pâte à tartiner', 'Œufs brouillés'];
   const find = (typed: string) => narrowed(names, (name) => name, typed);
 
   it('finds every word typed, accents or not, in any order', () => {
@@ -59,6 +59,7 @@ describe('narrowed', () => {
     expect(find('Carbo pâtes')).toEqual(['Pâtes carbonara']);
     expect(find('lait, café')).toEqual(['Café au lait']);
     expect(find('  ')).toEqual(names);
+    expect(find('oeuf')).toEqual(['Œufs brouillés']);
     expect(find('soupe')).toEqual([]);
   });
 });

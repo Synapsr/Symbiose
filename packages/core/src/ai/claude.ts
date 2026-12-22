@@ -58,11 +58,12 @@ export function createClaudeAi(apiKey: string, model: string, workspaceId: strin
   });
   const usage = usageMeter('anthropic', model, mapError, onUsage);
 
-  /** Reports each call once: answered (tokens were billed, even for a refusal) or failed. */
+  /** Reports each call once: answered (tokens were billed, even for a refusal), answered with something unusable, or failed. */
   function meter(feature: AiFeature) {
     const call = usage(feature);
     return {
       answered: (message: { model: string; usage: Anthropic.Beta.BetaUsage }) => call.answered(tokens(message.usage), message.model),
+      misfit: (message: { model: string; usage: Anthropic.Beta.BetaUsage }) => call.misfit(tokens(message.usage), message.model),
       failed: call.failed,
     };
   }
@@ -76,7 +77,16 @@ export function createClaudeAi(apiKey: string, model: string, workspaceId: strin
     history?: Anthropic.Beta.BetaMessageParam[];
   }): Promise<z.infer<S>> {
     const format = betaZodOutputFormat(opts.schema);
-    const ask = async (): Promise<Anthropic.Beta.BetaMessage> => {
+    /** A finished answer in its format; null when it isn't, or doesn't fit. */
+    const read = (response: Anthropic.Beta.BetaMessage) => {
+      if (response.stop_reason !== 'end_turn') return null;
+      try {
+        return { value: format.parse(textsOf(response).at(-1) ?? '') as z.infer<S> };
+      } catch {
+        return null;
+      }
+    };
+    const ask = async () => {
       const meterCall = meter(opts.feature);
       try {
         const response = await client.beta.messages.create({
@@ -89,22 +99,21 @@ export function createClaudeAi(apiKey: string, model: string, workspaceId: strin
           messages: [...(opts.history ?? []), { role: 'user', content: opts.content }],
           output_config: { effort: opts.effort, format },
         });
-        meterCall.answered(response);
-        return response;
+        const answer = read(response);
+        if (missedSchema(response) || (response.stop_reason === 'end_turn' && !answer)) meterCall.misfit(response);
+        else meterCall.answered(response);
+        return { response, answer };
       } catch (error) {
         meterCall.failed(error);
         throw mapError(error);
       }
     };
-    let response = await ask();
-    if (missedSchema(response)) response = await ask();
+    let { response, answer } = await ask();
+    if (missedSchema(response)) ({ response, answer } = await ask());
     if (response.stop_reason === 'refusal') throw refused();
     if (response.stop_reason !== 'end_turn') throw incomplete();
-    try {
-      return format.parse(textsOf(response).at(-1) ?? '') as z.infer<S>;
-    } catch {
-      throw unusable();
-    }
+    if (!answer) throw unusable();
+    return answer.value;
   }
 
   interface StreamParams {
@@ -146,7 +155,8 @@ export function createClaudeAi(apiKey: string, model: string, workspaceId: strin
       );
       stream.on('text', (delta) => onText(delta));
       const message = await stream.finalMessage();
-      meterCall.answered(message);
+      if (missedSchema(message)) meterCall.misfit(message);
+      else meterCall.answered(message);
       if (message.stop_reason === 'refusal') throw refused();
       return message;
     } catch (error) {

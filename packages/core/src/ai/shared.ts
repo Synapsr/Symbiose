@@ -370,8 +370,8 @@ export type TokenCounts = Pick<AiUsage, 'inputTokens' | 'outputTokens' | 'cacheR
 const NO_TOKENS: TokenCounts = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
 
 /**
- * Reports each call once: answered (tokens were billed, even for a refusal)
- * or failed, with the code the app would get. Metering never breaks an answer.
+ * Reports each call once: answered (tokens were billed, even for a refusal),
+ * answered with something unusable, or failed, with the code the app would get. Metering never breaks an answer.
  */
 export function usageMeter(provider: string, model: string, mapError: (error: unknown) => unknown, onUsage?: AiUsageListener) {
   return (feature: AiFeature) => {
@@ -396,6 +396,8 @@ export function usageMeter(provider: string, model: string, mapError: (error: un
     };
     return {
       answered: (tokens: TokenCounts, answeredBy: string) => report(tokens, answeredBy),
+      /** Billed, but nothing the app can use came back. */
+      misfit: (tokens: TokenCounts, answeredBy: string) => report(tokens, answeredBy, unusable()),
       failed: (error: unknown) => report(NO_TOKENS, model, error),
     };
   };

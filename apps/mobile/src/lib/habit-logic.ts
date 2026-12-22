@@ -34,7 +34,9 @@ const plain = (text: string) =>
   text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
+    .toLowerCase()
+    .replace(/œ/g, 'oe')
+    .replace(/æ/g, 'ae');
 
 /** What is being typed, looked for in the lists below it: every word, in any order, accents or not. */
 export function narrowed<T>(list: readonly T[], nameOf: (entry: T) => string, typed: string): T[] {
