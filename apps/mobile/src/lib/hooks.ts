@@ -16,6 +16,7 @@ import { firstMeal } from './feedback-logic';
 import { onDayLabel } from './format';
 import { haptics } from './haptics';
 import { grantedScopes, health, HEALTH_SCOPES, healthModules, inferWalkIntensity } from './health';
+import { MEAL_LINES } from './history';
 import { dropEntry, isNetworkError, kickOutbox, openOutbox, releaseCapture, setWaitingFor, stashCapture, useOutbox, type OutboxEntry } from './outbox';
 import { AI_NOT_READY, uniqueEatenAt } from './outbox-logic';
 import { useApi, useSession, useUser } from './session';
@@ -61,6 +62,7 @@ export function useRefreshAfterMeal() {
       void queryClient.invalidateQueries({ queryKey: ['day', meal.localDate] });
       void queryClient.invalidateQueries({ queryKey: ['insights'] });
       void queryClient.invalidateQueries({ queryKey: ['library'] });
+      void queryClient.invalidateQueries({ queryKey: [MEAL_LINES] });
       // The streak and the milestones: a meal can open a day, or delete its only one.
       void queryClient.invalidateQueries({ queryKey: ['progress'] });
     },
@@ -195,7 +197,7 @@ export function useMealLogger() {
     [remove, showToast, t],
   );
 
-  // « Ajouté à hier »: a meal of another day says where it went.
+  // « Noté pour hier »: a meal of another day says where it went.
   const elsewhere = useCallback((localDate: string) => (localDate === toLocalDate() ? null : t('today.mealLoggedOn', { day: onDayLabel(localDate, locale, t) })), [locale, t]);
 
   const run = useCallback(

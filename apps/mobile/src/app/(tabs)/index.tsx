@@ -1,4 +1,4 @@
-import { addDays, mealCarbLoad, type Craving, type JournalEntry, type Meal, type MoodCheckIn, type Workout } from '@symbiose/shared';
+import { addDays, mealCarbLoad, toLocalDate, type Craving, type JournalEntry, type Meal, type MoodCheckIn, type Workout } from '@symbiose/shared';
 import { router, useFocusEffect } from 'expo-router';
 import { Camera, ChevronRight, CloudOff, Sparkles } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -229,17 +229,7 @@ export default function Today() {
         <Reveal index={2} instant={!animate}>
           {rows.length || pending.length ? (
             <>
-              <SectionTitle
-                right={
-                  <Pressy hitSlop={8} onPress={() => router.push('/journal')} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-                    <Txt variant="label" tone="secondary">
-                      {t('today.history')}
-                    </Txt>
-                    <ChevronRight size={16} color={colors.text2} />
-                  </Pressy>
-                }>
-                {t('today.dayTitle')}
-              </SectionTitle>
+              <SectionTitle right={<HistoryLink />}>{t('today.dayTitle')}</SectionTitle>
               <View style={{ gap: Space.sm }}>
                 {pending.map((p) => (
                   <PendingMealCard key={p.id} pending={p} onRetry={() => void retry(p)} onDismiss={() => dismiss(p.id)} />
@@ -267,12 +257,30 @@ export default function Today() {
                 )}
               </View>
             </>
+          ) : day.data && toLocalDate(new Date(user.createdAt)) < today ? (
+            // A day still empty keeps its way to the others.
+            <View style={{ alignItems: 'center', marginTop: Space.xl }}>
+              <HistoryLink />
+            </View>
           ) : null}
         </Reveal>
       </ScrollView>
 
       <ThumbZone date={date} bottom={thumbBottom} invite={empty && isToday} side={leftHanded ? 'left' : 'right'} />
     </View>
+  );
+}
+
+function HistoryLink() {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  return (
+    <Pressy hitSlop={8} onPress={() => router.push('/journal')} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+      <Txt variant="label" tone="secondary">
+        {t('today.history')}
+      </Txt>
+      <ChevronRight size={16} color={colors.text2} />
+    </Pressy>
   );
 }
 

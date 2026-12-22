@@ -31,6 +31,7 @@ import type {
   JournalKind,
   LibraryResponse,
   Meal,
+  MealLine,
   MealType,
   MoodCheckIn,
   MoodInput,
@@ -270,6 +271,9 @@ export function createApi(baseUrl: string, token: string) {
     streamCravingTip: (id: string, request: CravingTipRequest, onDelta: (text: string) => void, signal?: AbortSignal) =>
       postStream<{ craving: Craving; alternative: string }>(`${baseUrl}/api/cravings/${id}/tip/stream`, token, request, onDelta, signal),
 
+    /** The meals of « Historique », as light lines, newest first: between two days, or those that hold the words of `q`. */
+    mealLines: (query: { from?: string; to?: string; q?: string }) =>
+      call<MealLine[]>('GET', `/api/meals/history?${new URLSearchParams(Object.entries(query).filter((entry): entry is [string, string] => Boolean(entry[1]))).toString()}`),
     /** Health journal (the notes of « Historique »): newest first, optionally between two days and of one kind. */
     journal: (range: { from?: string; to?: string; kind?: JournalKind } = {}) => {
       const query = new URLSearchParams(Object.entries(range).filter((entry): entry is [string, string] => Boolean(entry[1]))).toString();
