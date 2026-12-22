@@ -40,7 +40,12 @@ const BENEFITS = [
   { icon: HeartPulse, key: 'onb.health.b3' },
 ] as const;
 
+/** Someone else signed in, such as on a server reached from the first step: their onboarding starts where they are, with nothing of the phone's. */
 export default function Onboarding() {
+  return <Steps key={useUser().id} />;
+}
+
+function Steps() {
   const { t, locale } = useI18n();
   const { colors, elevation } = useTheme();
   const insets = useSafeAreaInsets();
