@@ -6,6 +6,7 @@ import { WatchBridge, type WatchContext, type WatchRequest } from '../../modules
 
 import { explainApiError } from '@/lib/error-texts';
 import type { GlanceContext } from '@/lib/glance';
+import { refreshMeals } from '@/lib/meal-queries';
 import { useSession } from '@/lib/session';
 import { LOCAL_SERVER_URL } from '@/local/constants';
 import { localFetch } from '@/local/transport';
@@ -76,12 +77,7 @@ export function useWatchRequests() {
       }
     };
 
-    const refresh = () => {
-      void queryClient.invalidateQueries({ queryKey: ['day'] });
-      void queryClient.invalidateQueries({ queryKey: ['insights'] });
-      void queryClient.invalidateQueries({ queryKey: ['library'] });
-      void queryClient.invalidateQueries({ queryKey: ['progress'] });
-    };
+    const refresh = () => refreshMeals(queryClient);
 
     // One at a time, in the order the wrist sent them.
     let chain = Promise.resolve();

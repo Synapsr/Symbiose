@@ -109,7 +109,7 @@ export function Celebration({ emoji, title, subtitle }: { emoji: string; title: 
         ))}
       </View>
       <Animated.View style={popStyle}>
-        <Txt style={{ fontSize: 88, lineHeight: 100 }}>{emoji}</Txt>
+        <Txt style={{ fontSize: 88 }}>{emoji}</Txt>
       </Animated.View>
       <Animated.View entering={FadeIn.delay(250).duration(300)} style={{ alignItems: 'center', gap: 6, paddingHorizontal: 32 }}>
         <Txt variant="title">{title}</Txt>

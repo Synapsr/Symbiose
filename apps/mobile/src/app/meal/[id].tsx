@@ -13,19 +13,20 @@ import {
   type Meal,
   type MealCourse,
   type MealReference,
-  type MealType,
   type NutrientKey,
 } from '@symbiose/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowUp, ChevronDown, Ellipsis, History, Plus, RotateCcw, Sparkles, Split, Star, Trash2, X } from 'lucide-react-native';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ItemRow } from '@/components/meal/item-row';
+import { MealTitle } from '@/components/meal/meal-title';
+import { MealWhen } from '@/components/meal/meal-when';
 import { SugarLadder } from '@/components/meal/sugar-ladder';
 import { Bar, Card, Chip, Dot, IconButton, Pressy, Row, SectionTitle, SwapIcon, Txt, webInput, webSingleRow } from '@/components/ui';
 import { ReferencesLink } from '@/components/ui/references-link';
@@ -38,13 +39,13 @@ import { useDictation } from '@/lib/dictation';
 import { formatAmount, formatNumber } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { basedOnLabel, courseName } from '@/lib/courses';
-import { errorMessage, useDeleteMeal, useMealLogger, useRefreshAfterMeal, useSeparateCourse } from '@/lib/hooks';
+import { errorMessage, useDeleteMeal, useMealLogger, useSeparateCourse } from '@/lib/hooks';
+import { useMealDraft } from '@/lib/meal-draft';
+import { draftItems, portionBases } from '@/lib/meal-draft-logic';
 import { useApi, useUser } from '@/lib/session';
 import { usePending, useSettings } from '@/lib/stores';
-import { useUndoableDelete } from '@/lib/undo';
+import { useHiddenIds, useUndoableDelete } from '@/lib/undo';
 import { NUTRIENT_COLORS, Radius, Space, useTheme, verdictColor } from '@/theme';
-
-const MEAL_TYPES: MealType[] = ['breakfast', 'lunch', 'dinner', 'snack'];
 
 /** « Toutes les valeurs » reads like a food label: sugars inside carbs, added inside sugars, saturated inside fat. */
 const NESTED: Partial<Record<NutrientKey, { depth: number; label: TranslationKey }>> = {
@@ -67,52 +68,56 @@ export default function MealDetail() {
       </View>
     );
   }
-  return <MealEditor meal={query.data} />;
+  return <MealEditor stored={query.data} />;
 }
 
-function MealEditor({ meal }: { meal: Meal }) {
+/** `stored`: the meal as the server has it. The page shows it with what was just changed here (`useMealDraft`). */
+function MealEditor({ stored }: { stored: Meal }) {
   const api = useApi();
   const { t, plural, locale, nutrient, nutrientShort } = useI18n();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const queryClient = useQueryClient();
-  const refresh = useRefreshAfterMeal();
   const logger = useMealLogger();
   const hideCalories = useSettings((s) => s.hideCalories);
   const { plan } = useUser();
   // In blood-sugar mode each food shows its carbs; added sugar otherwise.
   const itemMetric = carbsPerMeal(plan) !== null ? 'carbs' : 'addedSugar';
 
-  const [items, setItems] = useState<FoodItem[]>(meal.items);
-  const [baseGrams] = useState(() => Object.fromEntries(meal.items.map((i) => [i.id, i.grams])));
+  const { draft, change, flush, discard, apply, saving, error, setError } = useMealDraft(stored);
+  // A course just deleted stays out while « Annuler » is on screen, whatever the server answers meanwhile.
+  const hidden = useHiddenIds();
+  const saved = mealCourses(stored)
+    .filter((course) => hidden[`${stored.id}/${course.id}`])
+    .reduce((left, course) => withoutCourse(left, course.id), stored);
+  const items = draftItems(saved.items, draft);
+  const meal: Meal = {
+    ...saved,
+    title: draft.title ?? saved.title,
+    mealType: draft.mealType ?? saved.mealType,
+    eatenAt: draft.eatenAt ?? saved.eatenAt,
+    localDate: draft.localDate ?? saved.localDate,
+    favorite: draft.favorite ?? saved.favorite,
+  };
+  // « ½ » and « ×2 » start from the first estimate, however many times they are tapped.
+  const [knownBases, setBases] = useState(() => portionBases({}, saved.items));
+  const bases = portionBases(knownBases, saved.items);
+  if (bases !== knownBases) setBases(bases);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [correction, setCorrection] = useState('');
   const dictation = useDictation(correction, setCorrection);
-  const [error, setError] = useState<string | null>(null);
   const [allValues, setAllValues] = useState(false);
 
-  // Server answers replace local state (refinements change the item list).
-  const lastServerItems = useRef(meal.items);
-  useEffect(() => {
-    if (meal.items !== lastServerItems.current) {
-      lastServerItems.current = meal.items;
-      setItems(meal.items);
-    }
-  }, [meal.items]);
-
-  const apply = (updated: Meal) => {
-    queryClient.setQueryData(['meal', meal.id], updated);
-    refresh(updated);
-  };
   const onError = (e: unknown) => {
     haptics.warning();
     setError(errorMessage(e, t('common.error'), t('common.offline')));
   };
 
-  const update = useMutation({ mutationFn: (input: Parameters<typeof api.updateMeal>[1]) => api.updateMeal(meal.id, input), onSuccess: apply, onError });
   const refine = useMutation({
-    mutationFn: (text: string) => api.refineMeal(meal.id, text),
+    // The AI corrects the meal as it stands on screen: what was just changed is saved first.
+    mutationFn: async (text: string) => ((await flush()) ? api.refineMeal(meal.id, text) : null),
     onSuccess: (updated) => {
+      // Not saved, so not sent: the page says why, and the words are still there.
+      if (!updated) return;
       haptics.soft();
       setCorrection('');
       apply(updated);
@@ -122,22 +127,22 @@ function MealEditor({ meal }: { meal: Meal }) {
   // Gone at once, back with « Annuler »: the server hears about it when the toast leaves.
   const deleteMeal = useDeleteMeal();
   const remove = () => {
-    deleteMeal(meal);
+    discard();
+    deleteMeal(saved);
     dismiss();
   };
   // Courses: one moved out as a meal of its own, or deleted with « Annuler » (the meal is judged again on the server).
   const courses = mealCourses(meal);
   const separate = useSeparateCourse();
   // The page's spinner turns while the server moves the course out and judges both meals.
-  const split = useMutation({ mutationFn: (course: MealCourse) => separate(meal, course) });
+  const split = useMutation({ mutationFn: async (course: MealCourse) => ((await flush()) ? separate(meal, course) : null) });
   const removeLater = useUndoableDelete();
   const deleteCourse = (course: MealCourse, name: string) => {
-    queryClient.setQueryData(['meal', meal.id], withoutCourse(meal, course.id));
     removeLater({
       id: `${meal.id}/${course.id}`,
       message: `${t('courses.deleted')} · ${name}`,
-      commit: () => api.deleteCourse(meal.id, course.id).then(apply),
-      restore: () => void queryClient.invalidateQueries({ queryKey: ['meal', meal.id] }),
+      // After what was changed on the page: one answer never brings the other's foods back.
+      commit: () => flush().then(() => api.deleteCourse(meal.id, course.id)).then(apply),
     });
   };
   // A course on its way to this meal, from « Ajouter un plat »: it shows here while the AI looks.
@@ -146,38 +151,60 @@ function MealEditor({ meal }: { meal: Meal }) {
 
   // Sent, or kept for later without network (the logger says which); other errors stay on screen.
   const relog = useMutation({
-    mutationFn: () => logger.relog(meal, { eatenAt: toLocalDateTime(), localDate: toLocalDate() }),
-    onSuccess: () => dismiss(),
+    mutationFn: async () => {
+      if (!(await flush())) return false;
+      await logger.relog(meal, { eatenAt: toLocalDateTime(), localDate: toLocalDate() });
+      return true;
+    },
+    onSuccess: (sent) => {
+      if (sent) dismiss();
+    },
     onError,
   });
 
-  // Portion edits are saved automatically, shortly after the last change.
-  const dirty = items !== meal.items;
-  useEffect(() => {
-    if (!dirty) return;
-    const timer = setTimeout(() => update.mutate({ items }), 700);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items]);
+  /** One food taken off; the last one takes the meal with it, back with « Annuler ». */
+  const removeItem = (item: FoodItem) => {
+    haptics.tap();
+    const left = items.filter((i) => i.id !== item.id);
+    if (left.length) change({ removed: [item.id] });
+    else remove();
+  };
 
   const totals = mealTotals(items);
   const insight = meal.insight;
   const busy = refine.isPending;
+  // One correction at a time: a chip tapped twice asks once.
+  const ask = (text: string) => {
+    if (!busy) refine.mutate(text);
+  };
+
+  // Foods changed by hand: the sentence cited numbers that no longer hold. It is written again once the changes settle.
+  const outdated = Boolean(insight?.outdated);
+  const { mutate: assess, ...assessment } = useMutation({ mutationFn: (_version: string) => api.assessMeal(saved.id), onSuccess: apply });
+  const settled = outdated && !busy && !saving && !Object.keys(draft).length;
+  const version = saved.updatedAt;
+  useEffect(() => {
+    if (!settled) return;
+    const timer = setTimeout(() => assess(version), 1200);
+    return () => clearTimeout(timer);
+  }, [settled, version, assess]);
+  const rereading = outdated && (assessment.isPending || assessment.variables !== version);
+  const headline = outdated ? '' : (insight?.headline ?? '');
+  const tips = outdated ? [] : (insight?.tips ?? []);
 
   const itemRow = (item: FoodItem) => (
     <ItemRow
       key={item.id}
       item={item}
-      baseGrams={baseGrams[item.id] ?? item.grams}
+      baseGrams={bases[item.id] ?? item.grams}
       expanded={expanded === item.id}
       hideCalories={hideCalories}
       metric={itemMetric}
+      // The AI is correcting this very list: a portion changed now would be lost.
+      locked={busy}
       onToggle={() => setExpanded(expanded === item.id ? null : item.id)}
-      onChange={(grams) => setItems(items.map((i) => (i.id === item.id ? { ...i, grams } : i)))}
-      onRemove={() => {
-        haptics.tap();
-        setItems(items.filter((i) => i.id !== item.id));
-      }}
+      onChange={(grams) => change({ grams: { [item.id]: grams } })}
+      onRemove={() => removeItem(item)}
     />
   );
 
@@ -188,33 +215,30 @@ function MealEditor({ meal }: { meal: Meal }) {
 
         <View style={{ paddingHorizontal: Space.lg, gap: Space.lg, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
           <View style={{ gap: Space.sm, marginTop: Space.lg }}>
-            <Txt variant="title" style={{ fontSize: 26 }}>
-              {meal.title}
-            </Txt>
-            <Row gap={Space.sm}>
-              {/* One pill: tap to cycle the meal type. */}
-              <Chip
-                label={`${t(`meal.${meal.mealType}`)} · ${localTime(meal.eatenAt)}`}
-                onPress={() => update.mutate({ mealType: MEAL_TYPES[(MEAL_TYPES.indexOf(meal.mealType) + 1) % MEAL_TYPES.length]! })}
-              />
-              {busy || update.isPending || split.isPending ? <ActivityIndicator /> : null}
-            </Row>
+            <MealTitle title={meal.title} locked={busy} onChange={(title) => change({ title })} />
+            <MealWhen meal={meal} onChange={change} busy={busy || saving || split.isPending ? <ActivityIndicator /> : null} />
             {courses.length === 1 && courses[0]!.basedOn ? <BasedOn basedOn={courses[0]!.basedOn} mealDate={meal.localDate} /> : null}
           </View>
 
-          {insight && (insight.headline || insight.tips.length || insight.fruitSugar) ? (
+          {insight && (headline || tips.length || insight.fruitSugar || rereading) ? (
             <Card style={{ gap: Space.md }}>
-              {insight.headline ? (
+              {rereading ? (
+                <Animated.View entering={FadeIn.duration(200)} style={{ flexDirection: 'row', alignItems: 'center', gap: Space.sm }}>
+                  <ActivityIndicator size="small" color={colors.text3} />
+                  <Txt tone="secondary">{t('detail.rereading')}</Txt>
+                </Animated.View>
+              ) : null}
+              {headline ? (
                 <Row gap={Space.sm} style={{ alignItems: 'flex-start' }}>
                   <View style={{ marginTop: 6 }}>
                     <Dot color={verdictColor(insight.verdict, colors)} size={10} />
                   </View>
                   <Txt variant="label" style={{ flex: 1, fontSize: 16, lineHeight: 22 }}>
-                    <InlineProse text={insight.headline} />
+                    <InlineProse text={headline} />
                   </Txt>
                 </Row>
               ) : null}
-              {insight.tips.map((tip) => (
+              {tips.map((tip) => (
                 <Txt key={tip} tone="secondary" style={{ marginLeft: 18 }}>
                   {'→ '}
                   <InlineProse text={tip} />
@@ -222,7 +246,7 @@ function MealEditor({ meal }: { meal: Meal }) {
               ))}
               {/* Juice, smoothies, dried fruit: the app's own gentle note, never a warning. */}
               {insight.fruitSugar ? (
-                <Row gap={Space.sm} style={{ alignItems: 'flex-start', marginLeft: insight.headline ? 18 : 0 }}>
+                <Row gap={Space.sm} style={{ alignItems: 'flex-start', marginLeft: headline ? 18 : 0 }}>
                   <View style={{ marginTop: 7 }}>
                     <Dot color={NUTRIENT_COLORS.sugar} size={6} />
                   </View>
@@ -243,9 +267,11 @@ function MealEditor({ meal }: { meal: Meal }) {
                 </Txt>
               </Row>
               <Row gap={Space.sm} style={{ flexWrap: 'wrap' }}>
-                {insight.clarification.options.map((option) => (
-                  <Chip key={option} label={option} onPress={() => refine.mutate(`${insight.clarification!.question} → ${option}`)} />
-                ))}
+                {insight.clarification.options.map((option) => {
+                  const reply = `${insight.clarification!.question} → ${option}`;
+                  const chosen = busy && refine.variables === reply;
+                  return <Chip key={option} label={option} selected={chosen} disabled={busy && !chosen} icon={chosen ? <ActivityIndicator size="small" color={colors.onInverted} /> : undefined} onPress={() => ask(reply)} />;
+                })}
               </Row>
             </Card>
           ) : null}
@@ -386,7 +412,7 @@ function MealEditor({ meal }: { meal: Meal }) {
               label={t('detail.fix')}
               variant="inverted"
               icon={busy ? <ActivityIndicator color={colors.onInverted} /> : <ArrowUp size={20} color={colors.onInverted} />}
-              onPress={() => correction.trim() && refine.mutate(correction.trim())}
+              onPress={() => correction.trim() && ask(correction.trim())}
             />
           </View>
 
@@ -400,7 +426,7 @@ function MealEditor({ meal }: { meal: Meal }) {
             <Action
               icon={<SwapIcon on={meal.favorite} onIcon={<Star size={20} color="#F5B83D" fill="#F5B83D" />} offIcon={<Star size={20} color={colors.text} />} />}
               label={t('detail.favorite')}
-              onPress={() => update.mutate({ favorite: !meal.favorite })}
+              onPress={() => change({ favorite: !meal.favorite })}
             />
             <Action icon={<RotateCcw size={20} color={colors.text} />} label={t('detail.relog')} onPress={() => relog.mutate()} />
             <Action icon={<Trash2 size={20} color={colors.danger} />} label={t('detail.delete')} onPress={remove} />

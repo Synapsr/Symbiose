@@ -42,6 +42,7 @@ const NutrientsOut = z.object({
   satFat: z.number(),
   fiber: z.number(),
   sodium: z.number(),
+  alcohol: z.number(),
 });
 
 const MealTypeOut = z.enum(['breakfast', 'lunch', 'dinner', 'snack']);
@@ -83,8 +84,9 @@ export const PlanOut = z.object({
     z.object({
       nutrient: NutrientKeyOut,
       kind: z.enum(['max', 'min']),
-      value: z.number(),
+      // Before the value: a list whose items end with free text can stop after its first one.
       reason: z.string(),
+      value: z.number(),
     }),
   ),
   focus: z.array(NutrientKeyOut),
@@ -333,6 +335,7 @@ export function nudgesText(input: NudgesInput): string {
 // Answers the app can't use.
 export const refused = () => new HttpError(422, 'ai_refused', 'The AI declined to answer this request');
 export const incomplete = () => new HttpError(424, 'ai_bad_output', 'The AI returned an incomplete answer, please retry');
+export const unusable = () => new HttpError(424, 'ai_bad_output', 'The AI returned an answer the app could not use, please retry');
 export const emptyAnswer = () => new HttpError(424, 'ai_bad_output', 'The AI returned an empty answer, please retry');
 
 /** The coach's answer from its prose and tool calls. Tool inputs are validated here, whatever the provider promised. */
@@ -367,8 +370,8 @@ export type TokenCounts = Pick<AiUsage, 'inputTokens' | 'outputTokens' | 'cacheR
 const NO_TOKENS: TokenCounts = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
 
 /**
- * Reports each call once: answered (tokens were billed, even for a refusal)
- * or failed, with the code the app would get. Metering never breaks an answer.
+ * Reports each call once: answered (tokens were billed, even for a refusal),
+ * answered with something unusable, or failed, with the code the app would get. Metering never breaks an answer.
  */
 export function usageMeter(provider: string, model: string, mapError: (error: unknown) => unknown, onUsage?: AiUsageListener) {
   return (feature: AiFeature) => {
@@ -393,6 +396,8 @@ export function usageMeter(provider: string, model: string, mapError: (error: un
     };
     return {
       answered: (tokens: TokenCounts, answeredBy: string) => report(tokens, answeredBy),
+      /** Billed, but nothing the app can use came back. */
+      misfit: (tokens: TokenCounts, answeredBy: string) => report(tokens, answeredBy, unusable()),
       failed: (error: unknown) => report(NO_TOKENS, model, error),
     };
   };

@@ -13,6 +13,9 @@ export function mealTotals(items: Pick<FoodItem, 'per100g' | 'grams'>[]): Nutrie
 export function foodKey(name: string): string {
   return name
     .toLowerCase()
+    // « bœuf » and « boeuf » are one food: Unicode doesn't take these letters apart.
+    .replace(/œ/g, 'oe')
+    .replace(/æ/g, 'ae')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, ' ')

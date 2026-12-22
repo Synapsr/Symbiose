@@ -79,13 +79,12 @@ About the photo: Pâtes carbonara et un coca",
           "role": "user",
         },
       ],
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "output_config": {
         "effort": "medium",
         "format": {
           "schema": {
             "additionalProperties": false,
-            "description": "{$schema: "https://json-schema.org/draft/2020-12/schema"}",
             "properties": {
               "clarification": {
                 "anyOf": [
@@ -150,6 +149,9 @@ About the photo: Pâtes carbonara et un coca",
                         "addedSugar": {
                           "type": "number",
                         },
+                        "alcohol": {
+                          "type": "number",
+                        },
                         "carbs": {
                           "type": "number",
                         },
@@ -185,6 +187,7 @@ About the photo: Pâtes carbonara et un coca",
                         "satFat",
                         "fiber",
                         "sodium",
+                        "alcohol",
                       ],
                       "type": "object",
                     },
@@ -206,8 +209,12 @@ About the photo: Pâtes carbonara et un coca",
                 "type": "array",
               },
               "mealType": {
-                "description": "{enum: ["breakfast","lunch","dinner","snack"]}",
-                "type": "string",
+                "enum": [
+                  "breakfast",
+                  "lunch",
+                  "dinner",
+                  "snack",
+                ],
               },
               "reusedMeal": {
                 "type": [
@@ -225,8 +232,12 @@ About the photo: Pâtes carbonara et un coca",
                 "type": "string",
               },
               "verdict": {
-                "description": "{enum: ["great","good","ok","watch"]}",
-                "type": "string",
+                "enum": [
+                  "great",
+                  "good",
+                  "ok",
+                  "watch",
+                ],
               },
             },
             "required": [
@@ -256,7 +267,7 @@ About the photo: Pâtes carbonara et un coca",
 How to analyse:
 1. Identify every distinct food and drink. Include the components people forget: cooking fat, butter on bread, dressings and sauces, sugar or syrup in coffee/tea, toppings, the drink next to the plate. Do not invent items that are not plausible.
 2. Estimate the edible weight in grams of each item as served (cooked weight for cooked foods; 1 ml ≈ 1 g for drinks). Use visual scale cues: plate (a dinner plate is ~26 cm), bowls, cutlery, hands, packaging, standard portions. Prefer realistic home portions over restaurant extremes unless the photo says otherwise.
-3. Give each item's nutrients per 100 g as served, from reference composition data. Keep values internally consistent (energy ≈ 4×protein + 4×carbs + 9×fat + 2×fibre).
+3. Give each item's nutrients per 100 g as served, from reference composition data. \`carbs\` are available carbohydrates, without the fibre, as on European labels: USDA tables count the fibre in, so take it out (avocado: 1.8 g, not 8.5 g). \`alcohol\` is the pure alcohol in grams (wine ~10, beer ~4, 0 for everything without any). Keep values internally consistent (energy ≈ 4×protein + 4×carbs + 9×fat + 2×fibre + 7×alcohol).
 4. Sugars: \`sugar\` is total sugars. \`addedSugar\` is free sugar added during manufacturing or preparation (table sugar, syrups, honey, sweetened sauces, fruit-juice concentrate; fruit juice itself counts as free sugar). Sugars naturally present in whole fruit, vegetables, plain milk and plain yoghurt are not added. For sweetened products, estimate the added part (e.g. a sweetened yoghurt has ~4.5 g lactose per 100 g; the rest is added).
 5. \`sodium\` is in milligrams per 100 g (salt g × 400 = sodium mg).
 6. \`confidence\` (0–1) reflects how sure you are of both the identity and the quantity of the item.
@@ -265,7 +276,7 @@ How to analyse:
 
 Then assess the meal against the person's own goals (provided in context), taking into account what they already ate today:
 - \`verdict\`: "great" (clearly supports their goals), "good", "ok" (neutral or mixed), "watch" (works against a goal they set — e.g. uses most of a daily limit).
-- \`headline\`: one specific sentence (max ~20 words) that names the number that matters for their goals, e.g. "≈18 g de sucres ajoutés, soit 70 % de ta limite du jour." or "Bel apport en protéines : 42 g, presque la moitié de ton objectif."
+- \`headline\`: one specific sentence (max ~20 words) that names the number that matters for their goals (add up the items to get it, never a guess), e.g. "≈18 g de sucres ajoutés, soit 70 % de ta limite du jour." or "Bel apport en protéines : 42 g, presque la moitié de ton objectif."
 - \`tips\`: 0 to 2 short, practical suggestions (an easy swap next time, or what to favour for the rest of the day). Leave empty when nothing useful needs saying. When \`recentWorkout\` is present (a session that ended less than 3 h before this meal) and their goals involve muscle, performance or body weight, a tip may cover recovery (enough protein; carbohydrates after a long or intense session). Otherwise don't mention activity. When \`bloodPressureCategory\` is high_normal or worse and the meal is salty (roughly 800 mg of sodium or more), a tip may suggest an easy way to cut the salt; never mention blood pressure itself or diagnose.
 - Blood-sugar mode (\`goals.carbsPerMeal\`, present when their goals mention prediabetes, diabetes or blood sugar): a guide for the carbs of one meal, in g (snacks about 40 % of it), next to a daily carbs « repère ».
   - Help them spread carbs over the day rather than in one big load. Around a big load: vegetables or protein first, more fibre, a 10–15 minute walk afterwards. Practical, calm, never judgmental.
@@ -296,7 +307,7 @@ Voice: warm, concise and concrete, like a sharp friend who happens to be a dieti
       "anthropic-workspace-id": "wrk_test",
       "x-api-key": null,
     },
-    "sha256": "8f9886e2c5c803780932fd00aa7b7a3a1c3d843076092272bf8ce60afb7d8d98",
+    "sha256": "f361e7c9095d513295e88ad070401bdee4c0e1f18000a87121d2bc73074346ec",
     "url": "https://api.anthropic.com/v1/messages",
   },
   {
@@ -390,13 +401,12 @@ Next course: une tarte aux pommes",
           "role": "user",
         },
       ],
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "output_config": {
         "effort": "medium",
         "format": {
           "schema": {
             "additionalProperties": false,
-            "description": "{$schema: "https://json-schema.org/draft/2020-12/schema"}",
             "properties": {
               "clarification": {
                 "anyOf": [
@@ -461,6 +471,9 @@ Next course: une tarte aux pommes",
                         "addedSugar": {
                           "type": "number",
                         },
+                        "alcohol": {
+                          "type": "number",
+                        },
                         "carbs": {
                           "type": "number",
                         },
@@ -496,6 +509,7 @@ Next course: une tarte aux pommes",
                         "satFat",
                         "fiber",
                         "sodium",
+                        "alcohol",
                       ],
                       "type": "object",
                     },
@@ -517,8 +531,12 @@ Next course: une tarte aux pommes",
                 "type": "array",
               },
               "mealType": {
-                "description": "{enum: ["breakfast","lunch","dinner","snack"]}",
-                "type": "string",
+                "enum": [
+                  "breakfast",
+                  "lunch",
+                  "dinner",
+                  "snack",
+                ],
               },
               "reusedMeal": {
                 "type": [
@@ -536,8 +554,12 @@ Next course: une tarte aux pommes",
                 "type": "string",
               },
               "verdict": {
-                "description": "{enum: ["great","good","ok","watch"]}",
-                "type": "string",
+                "enum": [
+                  "great",
+                  "good",
+                  "ok",
+                  "watch",
+                ],
               },
             },
             "required": [
@@ -567,7 +589,7 @@ Next course: une tarte aux pommes",
 How to analyse:
 1. Identify every distinct food and drink. Include the components people forget: cooking fat, butter on bread, dressings and sauces, sugar or syrup in coffee/tea, toppings, the drink next to the plate. Do not invent items that are not plausible.
 2. Estimate the edible weight in grams of each item as served (cooked weight for cooked foods; 1 ml ≈ 1 g for drinks). Use visual scale cues: plate (a dinner plate is ~26 cm), bowls, cutlery, hands, packaging, standard portions. Prefer realistic home portions over restaurant extremes unless the photo says otherwise.
-3. Give each item's nutrients per 100 g as served, from reference composition data. Keep values internally consistent (energy ≈ 4×protein + 4×carbs + 9×fat + 2×fibre).
+3. Give each item's nutrients per 100 g as served, from reference composition data. \`carbs\` are available carbohydrates, without the fibre, as on European labels: USDA tables count the fibre in, so take it out (avocado: 1.8 g, not 8.5 g). \`alcohol\` is the pure alcohol in grams (wine ~10, beer ~4, 0 for everything without any). Keep values internally consistent (energy ≈ 4×protein + 4×carbs + 9×fat + 2×fibre + 7×alcohol).
 4. Sugars: \`sugar\` is total sugars. \`addedSugar\` is free sugar added during manufacturing or preparation (table sugar, syrups, honey, sweetened sauces, fruit-juice concentrate; fruit juice itself counts as free sugar). Sugars naturally present in whole fruit, vegetables, plain milk and plain yoghurt are not added. For sweetened products, estimate the added part (e.g. a sweetened yoghurt has ~4.5 g lactose per 100 g; the rest is added).
 5. \`sodium\` is in milligrams per 100 g (salt g × 400 = sodium mg).
 6. \`confidence\` (0–1) reflects how sure you are of both the identity and the quantity of the item.
@@ -576,7 +598,7 @@ How to analyse:
 
 Then assess the meal against the person's own goals (provided in context), taking into account what they already ate today:
 - \`verdict\`: "great" (clearly supports their goals), "good", "ok" (neutral or mixed), "watch" (works against a goal they set — e.g. uses most of a daily limit).
-- \`headline\`: one specific sentence (max ~20 words) that names the number that matters for their goals, e.g. "≈18 g de sucres ajoutés, soit 70 % de ta limite du jour." or "Bel apport en protéines : 42 g, presque la moitié de ton objectif."
+- \`headline\`: one specific sentence (max ~20 words) that names the number that matters for their goals (add up the items to get it, never a guess), e.g. "≈18 g de sucres ajoutés, soit 70 % de ta limite du jour." or "Bel apport en protéines : 42 g, presque la moitié de ton objectif."
 - \`tips\`: 0 to 2 short, practical suggestions (an easy swap next time, or what to favour for the rest of the day). Leave empty when nothing useful needs saying. When \`recentWorkout\` is present (a session that ended less than 3 h before this meal) and their goals involve muscle, performance or body weight, a tip may cover recovery (enough protein; carbohydrates after a long or intense session). Otherwise don't mention activity. When \`bloodPressureCategory\` is high_normal or worse and the meal is salty (roughly 800 mg of sodium or more), a tip may suggest an easy way to cut the salt; never mention blood pressure itself or diagnose.
 - Blood-sugar mode (\`goals.carbsPerMeal\`, present when their goals mention prediabetes, diabetes or blood sugar): a guide for the carbs of one meal, in g (snacks about 40 % of it), next to a daily carbs « repère ».
   - Help them spread carbs over the day rather than in one big load. Around a big load: vegetables or protein first, more fibre, a 10–15 minute walk afterwards. Practical, calm, never judgmental.
@@ -607,7 +629,7 @@ Voice: warm, concise and concrete, like a sharp friend who happens to be a dieti
       "anthropic-workspace-id": "wrk_test",
       "x-api-key": null,
     },
-    "sha256": "4a71c6d9c1d173142ad4163b5e09dccbed6dbf3a28710c5dc01385149f0185f1",
+    "sha256": "44d12d327ff3f619ff5fb28637796b3a9977d1427d83171d7f6b6f1d9431af8f",
     "url": "https://api.anthropic.com/v1/messages",
   },
   {
@@ -788,13 +810,12 @@ Correction to apply: le gratin c’était le reste d’hier soir, et le dessert 
           "role": "user",
         },
       ],
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "output_config": {
         "effort": "medium",
         "format": {
           "schema": {
             "additionalProperties": false,
-            "description": "{$schema: "https://json-schema.org/draft/2020-12/schema"}",
             "properties": {
               "clarification": {
                 "anyOf": [
@@ -859,6 +880,9 @@ Correction to apply: le gratin c’était le reste d’hier soir, et le dessert 
                         "addedSugar": {
                           "type": "number",
                         },
+                        "alcohol": {
+                          "type": "number",
+                        },
                         "carbs": {
                           "type": "number",
                         },
@@ -894,6 +918,7 @@ Correction to apply: le gratin c’était le reste d’hier soir, et le dessert 
                         "satFat",
                         "fiber",
                         "sodium",
+                        "alcohol",
                       ],
                       "type": "object",
                     },
@@ -915,8 +940,12 @@ Correction to apply: le gratin c’était le reste d’hier soir, et le dessert 
                 "type": "array",
               },
               "mealType": {
-                "description": "{enum: ["breakfast","lunch","dinner","snack"]}",
-                "type": "string",
+                "enum": [
+                  "breakfast",
+                  "lunch",
+                  "dinner",
+                  "snack",
+                ],
               },
               "reusedMeal": {
                 "type": [
@@ -934,8 +963,12 @@ Correction to apply: le gratin c’était le reste d’hier soir, et le dessert 
                 "type": "string",
               },
               "verdict": {
-                "description": "{enum: ["great","good","ok","watch"]}",
-                "type": "string",
+                "enum": [
+                  "great",
+                  "good",
+                  "ok",
+                  "watch",
+                ],
               },
             },
             "required": [
@@ -965,7 +998,7 @@ Correction to apply: le gratin c’était le reste d’hier soir, et le dessert 
 How to analyse:
 1. Identify every distinct food and drink. Include the components people forget: cooking fat, butter on bread, dressings and sauces, sugar or syrup in coffee/tea, toppings, the drink next to the plate. Do not invent items that are not plausible.
 2. Estimate the edible weight in grams of each item as served (cooked weight for cooked foods; 1 ml ≈ 1 g for drinks). Use visual scale cues: plate (a dinner plate is ~26 cm), bowls, cutlery, hands, packaging, standard portions. Prefer realistic home portions over restaurant extremes unless the photo says otherwise.
-3. Give each item's nutrients per 100 g as served, from reference composition data. Keep values internally consistent (energy ≈ 4×protein + 4×carbs + 9×fat + 2×fibre).
+3. Give each item's nutrients per 100 g as served, from reference composition data. \`carbs\` are available carbohydrates, without the fibre, as on European labels: USDA tables count the fibre in, so take it out (avocado: 1.8 g, not 8.5 g). \`alcohol\` is the pure alcohol in grams (wine ~10, beer ~4, 0 for everything without any). Keep values internally consistent (energy ≈ 4×protein + 4×carbs + 9×fat + 2×fibre + 7×alcohol).
 4. Sugars: \`sugar\` is total sugars. \`addedSugar\` is free sugar added during manufacturing or preparation (table sugar, syrups, honey, sweetened sauces, fruit-juice concentrate; fruit juice itself counts as free sugar). Sugars naturally present in whole fruit, vegetables, plain milk and plain yoghurt are not added. For sweetened products, estimate the added part (e.g. a sweetened yoghurt has ~4.5 g lactose per 100 g; the rest is added).
 5. \`sodium\` is in milligrams per 100 g (salt g × 400 = sodium mg).
 6. \`confidence\` (0–1) reflects how sure you are of both the identity and the quantity of the item.
@@ -974,7 +1007,7 @@ How to analyse:
 
 Then assess the meal against the person's own goals (provided in context), taking into account what they already ate today:
 - \`verdict\`: "great" (clearly supports their goals), "good", "ok" (neutral or mixed), "watch" (works against a goal they set — e.g. uses most of a daily limit).
-- \`headline\`: one specific sentence (max ~20 words) that names the number that matters for their goals, e.g. "≈18 g de sucres ajoutés, soit 70 % de ta limite du jour." or "Bel apport en protéines : 42 g, presque la moitié de ton objectif."
+- \`headline\`: one specific sentence (max ~20 words) that names the number that matters for their goals (add up the items to get it, never a guess), e.g. "≈18 g de sucres ajoutés, soit 70 % de ta limite du jour." or "Bel apport en protéines : 42 g, presque la moitié de ton objectif."
 - \`tips\`: 0 to 2 short, practical suggestions (an easy swap next time, or what to favour for the rest of the day). Leave empty when nothing useful needs saying. When \`recentWorkout\` is present (a session that ended less than 3 h before this meal) and their goals involve muscle, performance or body weight, a tip may cover recovery (enough protein; carbohydrates after a long or intense session). Otherwise don't mention activity. When \`bloodPressureCategory\` is high_normal or worse and the meal is salty (roughly 800 mg of sodium or more), a tip may suggest an easy way to cut the salt; never mention blood pressure itself or diagnose.
 - Blood-sugar mode (\`goals.carbsPerMeal\`, present when their goals mention prediabetes, diabetes or blood sugar): a guide for the carbs of one meal, in g (snacks about 40 % of it), next to a daily carbs « repère ».
   - Help them spread carbs over the day rather than in one big load. Around a big load: vegetables or protein first, more fibre, a 10–15 minute walk afterwards. Practical, calm, never judgmental.
@@ -1005,7 +1038,7 @@ Voice: warm, concise and concrete, like a sharp friend who happens to be a dieti
       "anthropic-workspace-id": "wrk_test",
       "x-api-key": null,
     },
-    "sha256": "309df497bbe654e6060e2953a582ce906c6b17f3944bacc15c489c32f6fccdcf",
+    "sha256": "b7720cc5702c32a08b44dc07039b30adb21fd365c0eee5ba43364348106bb64c",
     "url": "https://api.anthropic.com/v1/messages",
   },
   {
@@ -1062,19 +1095,27 @@ Je veux perdre 3 kg sans frustration",
           "role": "user",
         },
       ],
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "output_config": {
         "effort": "medium",
         "format": {
           "schema": {
             "$defs": {
               "__schema0": {
-                "description": "{enum: ["kcal","protein","carbs","sugar","addedSugar","fat","satFat","fiber","sodium"]}",
-                "type": "string",
+                "enum": [
+                  "kcal",
+                  "protein",
+                  "carbs",
+                  "sugar",
+                  "addedSugar",
+                  "fat",
+                  "satFat",
+                  "fiber",
+                  "sodium",
+                ],
               },
             },
             "additionalProperties": false,
-            "description": "{$schema: "https://json-schema.org/draft/2020-12/schema"}",
             "properties": {
               "activity": {
                 "additionalProperties": false,
@@ -1106,8 +1147,11 @@ Je veux perdre 3 kg sans frustration",
                 "type": "boolean",
               },
               "calorieMode": {
-                "description": "{enum: ["maintain","deficit","surplus"]}",
-                "type": "string",
+                "enum": [
+                  "maintain",
+                  "deficit",
+                  "surplus",
+                ],
               },
               "caloriePercent": {
                 "type": "number",
@@ -1119,8 +1163,11 @@ Je veux perdre 3 kg sans frustration",
                 ],
               },
               "coachTone": {
-                "description": "{enum: ["gentle","direct","scientific"]}",
-                "type": "string",
+                "enum": [
+                  "gentle",
+                  "direct",
+                  "scientific",
+                ],
               },
               "fatPercent": {
                 "type": "number",
@@ -1139,8 +1186,10 @@ Je veux perdre 3 kg sans frustration",
                       "type": "string",
                     },
                     "kind": {
-                      "description": "{enum: ["avoid","do"]}",
-                      "type": "string",
+                      "enum": [
+                        "avoid",
+                        "do",
+                      ],
                     },
                     "label": {
                       "type": "string",
@@ -1163,8 +1212,10 @@ Je veux perdre 3 kg sans frustration",
                   "additionalProperties": false,
                   "properties": {
                     "kind": {
-                      "description": "{enum: ["max","min"]}",
-                      "type": "string",
+                      "enum": [
+                        "max",
+                        "min",
+                      ],
                     },
                     "nutrient": {
                       "$ref": "#/$defs/__schema0",
@@ -1179,8 +1230,8 @@ Je veux perdre 3 kg sans frustration",
                   "required": [
                     "nutrient",
                     "kind",
-                    "value",
                     "reason",
+                    "value",
                   ],
                   "type": "object",
                 },
@@ -1191,8 +1242,19 @@ Je veux perdre 3 kg sans frustration",
               },
               "tags": {
                 "items": {
-                  "description": "{enum: ["lose_weight","gain_muscle","maintain","reduce_sugar","eat_balanced","more_protein","more_fiber","reduce_salt","energy","blood_sugar","custom"]}",
-                  "type": "string",
+                  "enum": [
+                    "lose_weight",
+                    "gain_muscle",
+                    "maintain",
+                    "reduce_sugar",
+                    "eat_balanced",
+                    "more_protein",
+                    "more_fiber",
+                    "reduce_salt",
+                    "energy",
+                    "blood_sugar",
+                    "custom",
+                  ],
                 },
                 "type": "array",
               },
@@ -1271,7 +1333,7 @@ Voice: warm, concise and concrete, like a sharp friend who happens to be a dieti
       "anthropic-workspace-id": "wrk_test",
       "x-api-key": null,
     },
-    "sha256": "6e8cd96ba33cc67ca6b371994304be2364f52f56e8a01925bd1dd441e9c33c62",
+    "sha256": "1279fb41b339db88f96150e0d5f375089f5640d9a56cf03f76844a734f20c16c",
     "url": "https://api.anthropic.com/v1/messages",
   },
   {
@@ -1359,13 +1421,12 @@ Write my review for this period.",
           "role": "user",
         },
       ],
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "output_config": {
         "effort": "medium",
         "format": {
           "schema": {
             "additionalProperties": false,
-            "description": "{$schema: "https://json-schema.org/draft/2020-12/schema"}",
             "properties": {
               "headline": {
                 "type": "string",
@@ -1451,7 +1512,7 @@ Voice: warm, concise and concrete, like a sharp friend who happens to be a dieti
       "anthropic-workspace-id": "wrk_test",
       "x-api-key": null,
     },
-    "sha256": "a00b6acd208e39c7a06e55c0c47541e07890219a10b12df7e2d79cb6840a3125",
+    "sha256": "15cf023b2a14eec848e229d3af16b65a564716e7d094b6b9d0bfd9e2aa7b83bc",
     "url": "https://api.anthropic.com/v1/messages",
   },
   {
@@ -1514,13 +1575,12 @@ Write this week's nudges.",
           "role": "user",
         },
       ],
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "output_config": {
         "effort": "low",
         "format": {
           "schema": {
             "additionalProperties": false,
-            "description": "{$schema: "https://json-schema.org/draft/2020-12/schema"}",
             "properties": {
               "lines": {
                 "items": {
@@ -1558,7 +1618,7 @@ Voice: warm, concise and concrete, like a sharp friend who happens to be a dieti
       "anthropic-workspace-id": "wrk_test",
       "x-api-key": null,
     },
-    "sha256": "532f4eb10566309c589a7aec6acc4a68f493239a4b8720e8e6f900e194285099",
+    "sha256": "71e263cd7ec39788263517a1f8a50bb30c6f677f7635928d0214d75b9830df8a",
     "url": "https://api.anthropic.com/v1/messages",
   },
   {
@@ -1662,7 +1722,7 @@ Ajoute un yaourt à 16 h",
           "role": "user",
         },
       ],
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "output_config": {
         "effort": "low",
       },
@@ -1833,7 +1893,7 @@ Voice: warm, concise and concrete, like a sharp friend who happens to be a dieti
       "anthropic-workspace-id": "wrk_test",
       "x-api-key": null,
     },
-    "sha256": "54e285abe19c886eb3b0d8fdb25f154280076f67f688d078c940832462968d81",
+    "sha256": "acb885296254475fdd64f334a3d092b55c3f02ba836f8048621dec91dbf37612",
     "url": "https://api.anthropic.com/v1/messages",
   },
   {
@@ -1889,7 +1949,7 @@ I'm craving: chocolat Intensity 2/3.",
           "role": "user",
         },
       ],
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "output_config": {
         "effort": "low",
       },
@@ -1918,7 +1978,7 @@ Voice: warm, concise and concrete, like a sharp friend who happens to be a dieti
       "anthropic-workspace-id": "wrk_test",
       "x-api-key": null,
     },
-    "sha256": "32af2d9ec9710f765cde038d116b81929d69a6b17177980c29e3ade84ea55a3e",
+    "sha256": "fd55c4f4f894d1a1c7ebbbb1d5808147abbe7efeadfd6cc6d2a690c1f913827a",
     "url": "https://api.anthropic.com/v1/messages",
   },
   {
@@ -2007,7 +2067,7 @@ Write my morning check-in for 2026-10-31.",
           "role": "user",
         },
       ],
-      "model": "claude-opus-5-5",
+      "model": "claude-opus-5-6",
       "output_config": {
         "effort": "low",
       },
@@ -2038,7 +2098,7 @@ Voice: warm, concise and concrete, like a sharp friend who happens to be a dieti
       "anthropic-workspace-id": "wrk_test",
       "x-api-key": null,
     },
-    "sha256": "e86076aa55ecfba2ad199ff376121391aa4a9fe7df6ae3a4a5ea88413d91cf08",
+    "sha256": "85220b10bae7a789ea6cdd4d643156407e5b30ba7f093ae8eaa2ac8f6923f907",
     "url": "https://api.anthropic.com/v1/messages",
   },
 ]

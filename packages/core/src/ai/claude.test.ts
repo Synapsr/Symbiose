@@ -34,7 +34,7 @@ const message = (content: unknown[], stopReason = 'end_turn') => ({
   id: 'msg_1',
   type: 'message',
   role: 'assistant',
-  model: 'claude-opus-5-5',
+  model: 'claude-opus-5-6',
   content,
   stop_reason: stopReason,
   stop_sequence: null,
@@ -42,7 +42,7 @@ const message = (content: unknown[], stopReason = 'end_turn') => ({
 });
 
 /** A streamed answer: text, then each tool call as streamed JSON. */
-function stream(text: string, tools: { name: string; input: unknown }[] = []) {
+function stream(text: string, tools: { name: string; input: unknown }[] = [], stopReason = tools.length ? 'tool_use' : 'end_turn') {
   const events: Record<string, unknown>[] = [
     { type: 'message_start', message: { ...message([]), stop_reason: null, usage: { input_tokens: 1200, output_tokens: 1, cache_read_input_tokens: 900, cache_creation_input_tokens: 40 } } },
     { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
@@ -56,7 +56,7 @@ function stream(text: string, tools: { name: string; input: unknown }[] = []) {
       { type: 'content_block_stop', index: i + 1 },
     );
   });
-  events.push({ type: 'message_delta', delta: { stop_reason: tools.length ? 'tool_use' : 'end_turn', stop_sequence: null }, usage: { output_tokens: 300 } }, { type: 'message_stop' });
+  events.push({ type: 'message_delta', delta: { stop_reason: stopReason, stop_sequence: null }, usage: { output_tokens: 300 } }, { type: 'message_stop' });
   return sse(events);
 }
 
@@ -107,7 +107,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const ai = () => createClaudeAi('sk-ant-test', 'claude-opus-5-5', 'wrk_test', (u) => usage.push(u));
+const ai = () => createClaudeAi('sk-ant-test', 'claude-opus-5-6', 'wrk_test', (u) => usage.push(u));
 
 describe('Claude adapter', () => {
   it('sends exactly the same requests for every feature', async () => {
@@ -139,15 +139,46 @@ describe('Claude adapter', () => {
     await claude.analyzeMeal(mealInput);
     await claude.coach(coachInput);
     expect(usage).toEqual([
-      { feature: 'meal', provider: 'anthropic', model: 'claude-opus-5-5', inputTokens: 1200, outputTokens: 300, cacheReadTokens: 900, cacheWriteTokens: 40, durationMs: 0, ok: true },
-      { feature: 'coach', provider: 'anthropic', model: 'claude-opus-5-5', inputTokens: 1200, outputTokens: 300, cacheReadTokens: 900, cacheWriteTokens: 40, durationMs: 0, ok: true },
+      { feature: 'meal', provider: 'anthropic', model: 'claude-opus-5-6', inputTokens: 1200, outputTokens: 300, cacheReadTokens: 900, cacheWriteTokens: 40, durationMs: 0, ok: true },
+      { feature: 'coach', provider: 'anthropic', model: 'claude-opus-5-6', inputTokens: 1200, outputTokens: 300, cacheReadTokens: 900, cacheWriteTokens: 40, durationMs: 0, ok: true },
     ]);
   });
 
-  it('maps an answer that isn’t the schema’s JSON to ai_bad_output', async () => {
-    respond = () => json(message([{ type: 'text', text: 'Je ne peux pas analyser ce repas.' }], 'refusal'));
+  it('maps an answer that isn’t the schema’s JSON to ai_bad_output, and a refusal to ai_refused', async () => {
+    const words = [{ type: 'text', text: 'Je ne peux pas analyser ce repas.' }];
+    respond = () => json(message(words));
     await expect(ai().analyzeMeal(mealInput)).rejects.toMatchObject({ status: 424, code: 'ai_bad_output' });
-    expect(usage.map((u) => [u.feature, u.ok, u.error])).toEqual([['meal', false, 'ai_bad_output']]);
+    respond = () => json(message(words, 'refusal'));
+    await expect(ai().analyzeMeal(mealInput)).rejects.toMatchObject({ status: 422, code: 'ai_refused' });
+    respond = () => json(message([{ type: 'text', text: '{"isFood":true,"title":"Sal' }], 'max_tokens'));
+    await expect(ai().analyzeMeal(mealInput)).rejects.toMatchObject({ status: 424, code: 'ai_bad_output' });
+    // The tokens were billed, so they are counted.
+    expect(usage.map((u) => [u.feature, u.inputTokens])).toEqual([['meal', 1200], ['meal', 1200], ['meal', 1200]]);
+    // An answer the app can't use is a failure in the numbers too.
+    expect(usage[0]).toMatchObject({ ok: false, error: 'ai_bad_output' });
+  });
+
+  it('asks once more when the answer never matched the schema', async () => {
+    const missed = () => json(message([{ type: 'text', text: '{"isFood":tr' }], 'schema_enforcement_failed'));
+    respond = (body) => (requests.length === 1 ? missed() : defaultResponse(body));
+    expect(await ai().analyzeMeal(mealInput)).toEqual(mealOutput);
+    expect(requests).toHaveLength(2);
+    expect(usage.map((u) => [u.ok, u.inputTokens])).toEqual([[false, 1200], [true, 1200]]);
+
+    requests = [];
+    respond = missed;
+    await expect(ai().analyzeMeal(mealInput)).rejects.toMatchObject({ status: 424, code: 'ai_bad_output' });
+    expect(requests).toHaveLength(2);
+  });
+
+  it('never asks again for a reply they are already reading, and drops the calls of a reply cut short', async () => {
+    const call = { name: 'propose_meal_action', input: { action: 'add', mealId: null, description: 'un yaourt', mealType: 'snack', localDate: null, time: '16:00', summary: 'Ajouter : yaourt, 16 h' } };
+    respond = () => stream('Avec plaisir.', [call], 'schema_enforcement_failed');
+    await expect(ai().coach(coachInput, () => undefined)).rejects.toMatchObject({ status: 424, code: 'ai_bad_output' });
+    expect(requests).toHaveLength(1);
+
+    respond = () => stream('Avec plaisir.', [call], 'max_tokens');
+    expect(await ai().coach(coachInput)).toEqual({ reply: 'Avec plaisir.', planChange: null, mealActions: [] });
   });
 
   it('maps a bad key to the app’s code', async () => {

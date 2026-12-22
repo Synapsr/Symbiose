@@ -15,6 +15,7 @@ import { explainApiError } from './error-texts';
 import { feedback } from './feedback';
 import { haptics } from './haptics';
 import { health } from './health';
+import { refreshMeals } from './meal-queries';
 import { outboxPhotos } from './outbox-files';
 import {
   AI_NOT_READY,
@@ -298,10 +299,7 @@ export function useOutboxSync() {
       queryClient.setQueryData<DaySummary>(['day', meal.localDate], (day) => (day ? withMeal(day, meal) : day));
       void dropEntry(entry.id);
       void queryClient.invalidateQueries({ queryKey: ['meal', meal.id] });
-      void queryClient.invalidateQueries({ queryKey: ['day', meal.localDate] });
-      void queryClient.invalidateQueries({ queryKey: ['insights'] });
-      void queryClient.invalidateQueries({ queryKey: ['library'] });
-      void queryClient.invalidateQueries({ queryKey: ['progress'] });
+      refreshMeals(queryClient, meal.localDate);
       const course = joinedCourse(meal, entry.eatenAt);
       const t = (key: Parameters<typeof translate>[1], params?: Record<string, string | number>) => translate(locale, key, params);
       // Several landing at once make one « c'est noté » (see `mayPlay`).

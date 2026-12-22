@@ -20,6 +20,7 @@ export function ItemRow({
   onRemove,
   hideCalories,
   metric = 'addedSugar',
+  locked = false,
 }: {
   item: FoodItem;
   baseGrams: number;
@@ -30,6 +31,8 @@ export function ItemRow({
   hideCalories: boolean;
   /** The amount under the calories: added sugar, or carbs in blood-sugar mode. */
   metric?: 'addedSugar' | 'carbs';
+  /** Shown, but not to be changed for now. */
+  locked?: boolean;
 }) {
   const { t, locale, nutrientShort } = useI18n();
   const { colors } = useTheme();
@@ -37,7 +40,9 @@ export function ItemRow({
   const uncertain = item.confidence !== null && item.confidence < 0.6;
 
   return (
-    <View style={{ backgroundColor: colors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: expanded ? colors.text3 : colors.border, overflow: 'hidden' }}>
+    <View
+      pointerEvents={locked ? 'none' : 'auto'}
+      style={{ backgroundColor: colors.surface, borderRadius: Radius.lg, borderWidth: 1, borderColor: expanded ? colors.text3 : colors.border, overflow: 'hidden', opacity: locked ? 0.6 : 1 }}>
       <Pressy onPress={onToggle} style={{ flexDirection: 'row', alignItems: 'center', gap: Space.md, padding: Space.lg }}>
         <Txt style={{ fontSize: 26, width: 34, textAlign: 'center' }}>{item.emoji || '•'}</Txt>
         <View style={{ flex: 1, gap: 2 }}>
@@ -65,7 +70,7 @@ export function ItemRow({
       </Pressy>
       {expanded ? (
         <Animated.View entering={FadeIn.duration(180)} style={{ paddingHorizontal: Space.lg, paddingBottom: Space.lg, gap: Space.md }}>
-          <PortionStepper grams={item.grams} base={baseGrams} onChange={onChange} />
+          <PortionStepper grams={item.grams} base={baseGrams} onChange={(grams) => !locked && onChange(grams)} />
           <Row style={{ justifyContent: 'space-between' }}>
             <View style={{ flex: 1, gap: 2 }}>
               <Txt variant="caption" tone="secondary">
@@ -77,7 +82,7 @@ export function ItemRow({
                 </Txt>
               ) : null}
             </View>
-            <IconButton label={t('common.delete')} size={38} icon={<Trash2 size={18} color={colors.danger} />} onPress={onRemove} />
+            <IconButton label={t('common.delete')} size={38} icon={<Trash2 size={18} color={colors.danger} />} onPress={() => !locked && onRemove()} />
           </Row>
         </Animated.View>
       ) : null}

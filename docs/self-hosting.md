@@ -31,7 +31,7 @@ The start-up log says which AI answers, who can sign up and who sees the admin v
 ```
 Symbiose server v0.1.0 listening on http://0.0.0.0:3000
 Data directory: /data
-AI: anthropic · claude-opus-5-5
+AI: anthropic · claude-opus-5-6
 Sign-up: closed, only the first account (SIGNUP=open or request to change)
 Admin view off: list admin emails in ADMIN_EMAILS to see how the server is used
 ```
@@ -78,11 +78,11 @@ Claude is the default, and the reference: Symbiose's prompts were written and tu
 
 | `AI_PROVIDER` | Default `AI_MODEL` | Key |
 | --- | --- | --- |
-| `anthropic` | `claude-opus-5-5` | `ANTHROPIC_API_KEY` |
+| `anthropic` | `claude-opus-5-6` | `ANTHROPIC_API_KEY` |
 | `openai` | `gpt-6-astra` | `OPENAI_API_KEY` |
 | `mistral` | `mistral-large-4` | `MISTRAL_API_KEY` |
 | `gemini` | `gemini-3.8-flash` | `GEMINI_API_KEY` |
-| `openrouter` | `anthropic/claude-opus-5.5` | `OPENROUTER_API_KEY` |
+| `openrouter` | `anthropic/claude-opus-5.6` | `OPENROUTER_API_KEY` |
 | `ollama` | `gemma4` | none (`AI_BASE_URL` defaults to `http://localhost:11434/v1`) |
 | `openai-compatible` | required | optional (`AI_BASE_URL` required) |
 

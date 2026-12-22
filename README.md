@@ -55,6 +55,7 @@ It runs on your phone, with nothing to install: sign in with your ChatGPT plan, 
 | **Goal-first home** | Today shows the number your goal is about: added sugar if you're cutting sugar, energy to lose weight, protein to build muscle. Calories can be hidden altogether. |
 | **Precise numbers** | Nutrients are stored per 100 g and rescaled exactly. AI estimates are checked by code (energy against macros, added sugar within sugar within carbs), and the AI asks at most one question, only when the answer changes the result. Barcodes come from Open Food Facts. |
 | **Fix a meal in one sentence** | "No sugar in the coffee, half the fries", and the meal is analysed again. |
+| **Your usual meals** | What you often eat at this hour is one tap away. History keeps every meal, mood and note, day by day, with a search by dish or food. |
 | **Cravings, not guilt** | « I have a craving » gives a tip and an alternative right away, and a ten-minute Live Activity to ride it out. Trends show which foods and which hours your sugar comes from. |
 | **Coach and morning check-in** | Ask anything: the coach knows your goals, meals, sleep and activity, and can log or fix a meal once you confirm. If you like, it writes a short check-in each morning and a heads-up before your usual craving hour. |
 | **Weekly review** | What went well, what keeps coming back, and what to try next. |
@@ -132,11 +133,11 @@ Claude is the default and the reference: Symbiose's prompts were tuned on it. Ot
 
 | `AI_PROVIDER` | Default `AI_MODEL` | Key |
 | --- | --- | --- |
-| `anthropic` | `claude-opus-5-5` | `ANTHROPIC_API_KEY` |
+| `anthropic` | `claude-opus-5-6` | `ANTHROPIC_API_KEY` |
 | `openai` | `gpt-6-astra` | `OPENAI_API_KEY` |
 | `mistral` | `mistral-large-4` | `MISTRAL_API_KEY` |
 | `gemini` | `gemini-3.8-flash` | `GEMINI_API_KEY` |
-| `openrouter` | `anthropic/claude-opus-5.5` | `OPENROUTER_API_KEY` |
+| `openrouter` | `anthropic/claude-opus-5.6` | `OPENROUTER_API_KEY` |
 | `ollama` | `gemma4` | none |
 | `openai-compatible` | required | optional, with `AI_BASE_URL` |
 

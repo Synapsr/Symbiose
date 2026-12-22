@@ -1,4 +1,5 @@
 import {
+  availableCarbs,
   COURSE_WINDOW,
   courseTarget,
   CreateMealInputSchema,
@@ -11,6 +12,7 @@ import {
   mealTotals,
   mealTypeForHour,
   moveCourses,
+  noticeablyDifferent,
   roundNutrients,
   sanitizePer100g,
   shortId,
@@ -38,6 +40,7 @@ import { newId } from '../ids';
 import { bloodPressureBrief } from './blood-pressure';
 import { courseBriefs, courseColumns, ownItems, previousCourses, pruneCourses, releasePhotos, rowSpan, storedCourses, tagItems, toCourse, withLabels } from './courses';
 import { historyFor, reusePast } from './meal-history';
+import { once } from './once';
 import { decodePhoto, type DecodedPhoto } from './photos';
 import { resolveUser } from './users';
 import { mealActivity } from './workouts';
@@ -84,7 +87,7 @@ export function itemsFromAnalysis(analysis: MealAnalysis, courseFor?: (course: n
       emoji: [...(item.emoji ?? '')].slice(0, 2).join(''),
       portion: (item.portion ?? '').slice(0, 60),
       grams: Math.round(clamp(item.grams, 0, 5000)),
-      per100g: sanitizePer100g(item.per100g),
+      per100g: sanitizePer100g({ ...item.per100g, carbs: availableCarbs(item.per100g, item.per100g) }, item.per100g),
       source: 'ai' as const,
       confidence: Math.round(clamp(item.confidence, 0, 1) * 100) / 100,
       brand: null,
@@ -126,10 +129,17 @@ export function buildInsight(
   };
 }
 
-/** Keeps the AI's words but recomputes the numbers; the question is moot once edited. */
-function refreshedInsight(previous: MealInsight | null, items: FoodItem[], resolved: Resolved): MealInsight | null {
+/**
+ * Keeps the AI's words but recomputes the numbers; the question is moot once
+ * edited. Words about foods that have noticeably changed are `outdated`: the
+ * app hides them and asks for new ones (`assessMeal`).
+ */
+function refreshedInsight(previous: MealInsight | null, before: FoodItem[], items: FoodItem[], resolved: Resolved): MealInsight | null {
   const fresh = buildInsight(items, resolved.targets, resolved.context.plan);
-  return previous ? { ...previous, flags: fresh?.flags ?? [], clarification: null, fruitSugar: fresh?.fruitSugar ?? null } : fresh;
+  if (!previous) return fresh;
+  const { outdated: already, ...words } = previous;
+  const outdated = Boolean(words.headline || words.tips.length) && (already || noticeablyDifferent(mealTotals(before), mealTotals(items)));
+  return { ...words, flags: fresh?.flags ?? [], clarification: null, fruitSugar: fresh?.fruitSugar ?? null, ...(outdated ? { outdated } : {}) };
 }
 
 /** Removes the per-request item ids (and courses) so foods can be grouped across meals. */
@@ -212,9 +222,9 @@ async function judge({ db, ai }: MealDeps, userId: string, resolved: Resolved, m
 }
 
 /** The insight and names a judged meal gets, or what it keeps when the AI didn't answer. */
-function judgedFields(analysis: MealAnalysis | undefined, previous: Pick<MealRow, 'insight' | 'title'>, items: FoodItem[], resolved: Resolved) {
+function judgedFields(analysis: MealAnalysis | undefined, previous: Pick<MealRow, 'insight' | 'title' | 'items'>, items: FoodItem[], resolved: Resolved) {
   return {
-    insight: analysis ? buildInsight(items, resolved.targets, resolved.context.plan, { ...analysis, clarification: null }) : refreshedInsight(previous.insight, items, resolved),
+    insight: analysis ? buildInsight(items, resolved.targets, resolved.context.plan, { ...analysis, clarification: null }) : refreshedInsight(previous.insight, previous.items, items, resolved),
     title: analysis?.title.trim().slice(0, 120) || previous.title,
   };
 }
@@ -356,7 +366,7 @@ async function addCourse(deps: MealDeps, userId: string, row: MealRow, input: Cr
       ...courseColumns(next, items),
       title: analysis?.title.trim().slice(0, 120) || current.title,
       // The AI may ask about the new course: its question stays.
-      insight: words ? buildInsight(items, resolved.targets, resolved.context.plan, words) : refreshedInsight(current.insight, items, resolved),
+      insight: words ? buildInsight(items, resolved.targets, resolved.context.plan, words) : refreshedInsight(current.insight, current.items, items, resolved),
       mealType: input.mealType ?? analysis?.mealType ?? current.mealType,
       updatedAt: nowIso(),
     })
@@ -427,7 +437,7 @@ export async function updateMeal({ db, photos }: Pick<MealDeps, 'db' | 'photos'>
       changes.items = input.items.map(({ courseId: _course, ...item }) => item);
     }
     // Keep the AI's words but recompute the numbers; the question is moot once edited.
-    changes.insight = refreshedInsight(existing.insight, changes.items!, resolveUser(db, userId, input.localDate ?? existing.localDate));
+    changes.insight = refreshedInsight(existing.insight, existing.items, changes.items!, resolveUser(db, userId, input.localDate ?? existing.localDate));
   } else if (courses !== existing.courses) {
     Object.assign(changes, courseColumns(courses!, existing.items));
   }
@@ -443,7 +453,11 @@ export async function updateMeal({ db, photos }: Pick<MealDeps, 'db' | 'photos'>
  * can fix the coffee and halve the dessert. Words that refer to the past
  * (« en fait c'était le reste d'hier ») bring the last days' meals along.
  */
-export async function refineMeal({ db, ai, photos }: MealDeps, userId: string, id: string, correction: string): Promise<Meal> {
+export function refineMeal(deps: MealDeps, userId: string, id: string, correction: string): Promise<Meal> {
+  return once(`refine ${userId} ${id} ${correction}`, () => correctMeal(deps, userId, id, correction));
+}
+
+async function correctMeal({ db, ai, photos }: MealDeps, userId: string, id: string, correction: string): Promise<Meal> {
   const existing = getMealRow(db, userId, id);
   const resolved = resolveUser(db, userId, existing.localDate);
   const courses = storedCourses(existing);
@@ -503,6 +517,28 @@ export async function refineMeal({ db, ai, photos }: MealDeps, userId: string, i
   return toMeal(row);
 }
 
+/**
+ * New words for a meal whose foods were changed by hand: the last ones cite
+ * numbers that no longer hold. The foods are final, so it is one short call
+ * without photos, and nothing but the words changes. Without an answer the
+ * meal stays as it is, to be asked again the next time it is opened.
+ */
+export async function assessMeal(deps: MealDeps, userId: string, id: string): Promise<Meal> {
+  const row = getMealRow(deps.db, userId, id);
+  if (!row.insight?.outdated) return toMeal(row);
+  return once(`assess ${userId} ${row.id} ${row.updatedAt}`, async () => {
+    const resolved = resolveUser(deps.db, userId, row.localDate);
+    const courses = storedCourses(row);
+    const items = tagItems(row.items, courses[0]!.id);
+    const analysis = await judge(deps, userId, resolved, { id: row.id, localDate: row.localDate, mealType: row.mealType, title: row.title, courses, items });
+    // Changed again while the AI looked: these words are already old.
+    const current = getMealRow(deps.db, userId, row.id);
+    if (!analysis || JSON.stringify(current.items) !== JSON.stringify(row.items)) return toMeal(current);
+    const insight = buildInsight(current.items, resolved.targets, resolved.context.plan, { ...analysis, clarification: null });
+    return toMeal(deps.db.update(meals).set({ insight, updatedAt: nowIso() }).where(eq(meals.id, row.id)).returning().get());
+  });
+}
+
 export async function deleteMeal({ db, photos }: Pick<MealDeps, 'db' | 'photos'>, userId: string, id: string): Promise<void> {
   const existing = getMealRow(db, userId, id);
   db.delete(meals).where(eq(meals.id, existing.id)).run();
@@ -557,7 +593,7 @@ export async function separateCourse(deps: MealDeps, userId: string, mealId: str
       photoId: course.photoId,
       inputText: course.text,
       note: null,
-      ...judgedFields(separated, { insight: null, title: fallbackTitle }, moved, resolved),
+      ...judgedFields(separated, { insight: null, title: fallbackTitle, items: moved }, moved, resolved),
       favorite: false,
       courses: course.basedOn ? [alone] : null,
       createdAt: now,
@@ -662,7 +698,7 @@ export async function duplicateMeal(deps: MealDeps, userId: string, sourceId: st
       localDate: input.localDate,
       mealType: input.mealType ?? source.mealType,
       favorite: false,
-      insight: source.insight ? refreshedInsight(source.insight, items, resolved) : null,
+      insight: source.insight ? refreshedInsight(source.insight, source.items, items, resolved) : null,
       createdAt: now,
       updatedAt: now,
     })

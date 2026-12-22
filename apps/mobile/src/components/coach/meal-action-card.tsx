@@ -11,6 +11,7 @@ import { useI18n, type TranslationKey } from '@/i18n';
 import { feedback } from '@/lib/feedback';
 import { haptics } from '@/lib/haptics';
 import { errorMessage } from '@/lib/hooks';
+import { refreshMeals } from '@/lib/meal-queries';
 import { useApi } from '@/lib/session';
 import { Radius, Space, useTheme } from '@/theme';
 
@@ -47,10 +48,7 @@ export function MealActionCard({ messageId, index, action }: { messageId: string
       if (meal) queryClient.setQueryData(['meal', meal.id], meal);
       else if (action.mealId) queryClient.removeQueries({ queryKey: ['meal', action.mealId] });
       // An edit can move a meal to another day: refresh them all.
-      void queryClient.invalidateQueries({ queryKey: ['day'] });
-      void queryClient.invalidateQueries({ queryKey: ['insights'] });
-      void queryClient.invalidateQueries({ queryKey: ['library'] });
-      void queryClient.invalidateQueries({ queryKey: ['progress'] });
+      refreshMeals(queryClient);
     },
     onError: () => haptics.warning(),
   });

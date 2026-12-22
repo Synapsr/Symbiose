@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Platform,
   Pressable,
+  StyleSheet,
   Switch,
   Text as RNText,
   TextInput,
@@ -54,6 +55,17 @@ function toneColor(tone: Tone, colors: Palette): string {
   }[tone];
 }
 
+/**
+ * A variant's line height only suits its own size: at a much bigger one (an
+ * emoji as a picture, a big number), the phone cuts the glyph at the top. The
+ * text then gets the height its size needs, unless its style already says one.
+ */
+function roomFor(variant: Variant, style: StyleProp<TextStyle>): TextStyle | null {
+  const { lineHeight } = VARIANTS[variant];
+  const { fontSize, lineHeight: own } = StyleSheet.flatten(style) ?? {};
+  return lineHeight && fontSize && !own && fontSize * 1.2 > lineHeight ? { lineHeight: Math.round(fontSize * 1.3) } : null;
+}
+
 /** Fraunces barely draws the narrow no-break space (U+202F): its variants get a regular no-break space. */
 const FRAUNCES: ReadonlySet<Variant> = new Set(['display', 'number', 'title', 'accent']);
 
@@ -82,7 +94,7 @@ export function Txt({
   const { colors } = useTheme();
   const locale = useContext(LocaleContext);
   return (
-    <RNText {...props} style={[VARIANTS[variant], { color: color ?? toneColor(tone, colors) }, style]}>
+    <RNText {...props} style={[VARIANTS[variant], roomFor(variant, style), { color: color ?? toneColor(tone, colors) }, style]}>
       {locale === 'fr' ? frenchSpacing(children, FRAUNCES.has(variant) ? '\u00A0' : '\u202F') : children}
     </RNText>
   );
@@ -291,9 +303,11 @@ export function Chip({
   icon,
   color,
   accessibilityLabel,
+  disabled,
 }: {
   label: string;
   selected?: boolean;
+  disabled?: boolean;
   onPress?: () => void;
   icon?: ReactNode;
   color?: string;
@@ -304,9 +318,10 @@ export function Chip({
   return (
     <Pressy
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled }}
       style={[
         { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, height: 40, borderRadius: Radius.pill, backgroundColor: selected ? (color ?? colors.inverted) : colors.surface },
         selected ? null : elevation,

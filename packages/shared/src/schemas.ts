@@ -297,6 +297,8 @@ export const MealInsightSchema = z.object({
   clarification: ClarificationSchema.nullable().default(null),
   /** Deterministic: most of the meal's sugar comes from juice, smoothies or dried fruit. Absent on older meals. */
   fruitSugar: FruitSugarSchema.nullable().optional(),
+  /** Foods changed by hand since `headline` and `tips` were written: their numbers no longer hold. `POST /meals/:id/assess` writes new ones. */
+  outdated: z.boolean().optional(),
 });
 export type MealInsight = z.infer<typeof MealInsightSchema>;
 
@@ -627,6 +629,15 @@ export interface DaySummary {
   hydration?: DayHydration | null;
   /** The day's check-in, whatever the Humeur switch (it only adds the pill on Today); null when there is none. */
   mood?: MoodCheckIn | null;
+  /** The day's week, for the marks under its days. Absent on older servers. */
+  week?: WeekMarks;
+}
+
+/** A week (Monday to Sunday) at a glance: the days with a meal, and whether each kept the goal's own number. */
+export interface WeekMarks {
+  /** The nutrient `kept` is about (`goalNutrient`). */
+  nutrient: NutrientKey;
+  days: { date: string; kept: boolean }[];
 }
 
 export interface FoodSuggestion {
@@ -634,11 +645,37 @@ export interface FoodSuggestion {
   item: FoodItem;
   count: number;
   lastUsed: string;
+  /** How often at each meal, so breakfast's foods come first in the morning. Absent on older servers. */
+  byMeal?: Partial<Record<MealType, number>>;
+}
+
+/** A meal that keeps coming back at the same moment of the day (see `mealHabits`): its latest version. */
+export interface MealHabit {
+  meal: Meal;
+  /** On how many days… */
+  days: number;
+  /** …and on what share of the days with a meal at that moment (0..1). */
+  share: number;
 }
 
 export interface LibraryResponse {
   recentItems: FoodSuggestion[];
   favoriteMeals: Meal[];
+  /** « Comme d'habitude », the most frequent first. Absent on older servers. */
+  habits?: MealHabit[];
+}
+
+/** A meal as one line of « Historique ». */
+export interface MealLine {
+  id: string;
+  eatenAt: string;
+  localDate: string;
+  mealType: MealType;
+  title: string;
+  emoji: string | null;
+  photoId: string | null;
+  kcal: number;
+  courses: number;
 }
 
 export interface InsightsDay {
@@ -667,6 +704,8 @@ export interface InsightsResponse {
   /** The goal's headline nutrient (`goalNutrient`): sources, hours and adherence always include it. Absent on older servers. */
   hero?: NutrientKey;
   adherence: { nutrient: NutrientKey; kind: TargetKind; target: number; daysOk: number; daysLogged: number }[];
+  /** The same number of days just before `from`: the goal's daily average then. Null when too few days were logged, absent on older servers. */
+  previous?: { from: string; to: string; loggedDays: number; average: number } | null;
   topSources: Partial<Record<NutrientKey, NutrientSource[]>>;
   /** For the primary focus nutrient: amount consumed per local hour (0..23). */
   byHour: { nutrient: NutrientKey; hours: number[] };

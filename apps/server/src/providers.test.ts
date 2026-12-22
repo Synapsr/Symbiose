@@ -18,7 +18,7 @@ const setup = (env: Record<string, string>) => resolveAi(config(env));
 
 describe('AI configuration', () => {
   it('keeps an existing deployment with only ANTHROPIC_API_KEY on Claude', () => {
-    expect(setup({ ANTHROPIC_API_KEY: 'sk-ant-1' })).toEqual({ provider: 'anthropic', model: 'claude-opus-5-5', apiKey: 'sk-ant-1', workspaceId: null });
+    expect(setup({ ANTHROPIC_API_KEY: 'sk-ant-1' })).toEqual({ provider: 'anthropic', model: 'claude-opus-5-6', apiKey: 'sk-ant-1', workspaceId: null });
     expect(setup({ ANTHROPIC_API_KEY: 'sk-ant-1', AI_MODEL: 'claude-fable-5-1', ANTHROPIC_WORKSPACE_ID: 'wrk_1' })).toEqual({
       provider: 'anthropic',
       model: 'claude-fable-5-1',
@@ -26,7 +26,7 @@ describe('AI configuration', () => {
       workspaceId: 'wrk_1',
     });
     const ai = createAi(config({ ANTHROPIC_API_KEY: 'sk-ant-1' }));
-    expect([ai.enabled, ai.provider, ai.model]).toEqual([true, 'anthropic', 'claude-opus-5-5']);
+    expect([ai.enabled, ai.provider, ai.model]).toEqual([true, 'anthropic', 'claude-opus-5-6']);
   });
 
   it('turns the AI off, and says why, without a key', async () => {
@@ -46,7 +46,7 @@ describe('AI configuration', () => {
   it('knows each named provider’s endpoint, key variable and default model', () => {
     expect(setup({ AI_PROVIDER: 'mistral', MISTRAL_API_KEY: 'm' })).toMatchObject({ baseUrl: 'https://api.mistral.ai/v1', model: 'mistral-large-4', apiKey: 'm' });
     expect(setup({ AI_PROVIDER: 'gemini', GEMINI_API_KEY: 'g' })).toMatchObject({ baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/', model: 'gemini-3.8-flash', apiKey: 'g' });
-    expect(setup({ AI_PROVIDER: 'openrouter', OPENROUTER_API_KEY: 'o' })).toMatchObject({ baseUrl: 'https://openrouter.ai/api/v1', model: 'anthropic/claude-opus-5.5', apiKey: 'o' });
+    expect(setup({ AI_PROVIDER: 'openrouter', OPENROUTER_API_KEY: 'o' })).toMatchObject({ baseUrl: 'https://openrouter.ai/api/v1', model: 'anthropic/claude-opus-5.6', apiKey: 'o' });
   });
 
   it('needs no key for local servers', () => {
@@ -67,7 +67,7 @@ describe('AI configuration', () => {
   });
 
   it('logs who answers at startup', () => {
-    expect(describeAi(config({ ANTHROPIC_API_KEY: 'k' }))).toEqual({ ok: true, lines: ['AI: anthropic · claude-opus-5-5'] });
+    expect(describeAi(config({ ANTHROPIC_API_KEY: 'k' }))).toEqual({ ok: true, lines: ['AI: anthropic · claude-opus-5-6'] });
     expect(describeAi(config({ AI_PROVIDER: 'ollama', AI_VISION: 'false' })).lines[0]).toBe('AI: ollama · gemma4 at http://localhost:11434/v1 · no photos (AI_VISION=false)');
     expect(describeAi(config({ AI_PROVIDER: 'mistral', AI_API_KEY: 'm' })).lines).toEqual(['AI: mistral · mistral-large-4', 'AI: Symbiose was tuned on Claude; other models may be less precise.']);
   });

@@ -219,7 +219,8 @@ export interface AnalyzedItem {
   portion: string;
   grams: number;
   confidence: number;
-  per100g: Nutrients;
+  /** With the grams of pure alcohol, which only serve to check the energy. */
+  per100g: Nutrients & { alcohol?: number };
   /** 1-based; only read on a correction of a meal in courses. */
   course?: number;
 }

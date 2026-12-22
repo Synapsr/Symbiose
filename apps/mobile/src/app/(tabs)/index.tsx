@@ -1,8 +1,8 @@
-import { addDays, mealCarbLoad, type Craving, type JournalEntry, type Meal, type MoodCheckIn, type Workout } from '@symbiose/shared';
+import { addDays, mealCarbLoad, toLocalDate, type Craving, type JournalEntry, type Meal, type MoodCheckIn, type Workout } from '@symbiose/shared';
 import { router, useFocusEffect } from 'expo-router';
 import { Camera, ChevronRight, CloudOff, Sparkles } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { PanResponder, Platform, RefreshControl, ScrollView, View } from 'react-native';
+import { AppState, PanResponder, Platform, RefreshControl, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,10 +16,11 @@ import { QueuedMealCard } from '@/components/today/queued-meal-card';
 import { StatusRow } from '@/components/today/status-row';
 import { StreakPill } from '@/components/today/streak-pill';
 import { CAPTURE_SIZE, ThumbZone } from '@/components/today/thumb-zone';
+import { UsualMeal } from '@/components/today/usual-meal';
 import { WeekStrip } from '@/components/today/week-strip';
 import { Card, Pressy, Reveal, Row, SectionTitle, Skeleton, Txt } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { formatDay } from '@/lib/format';
+import { useChosenDay, useShownDay } from '@/lib/chosen-day';
 import { haptics } from '@/lib/haptics';
 import { errorMessage, useDay, useHealthSync, useMealLogger, useToday } from '@/lib/hooks';
 import { useJournal } from '@/lib/journal';
@@ -38,6 +39,8 @@ import { Radius, Space, useTheme } from '@/theme';
 let entrancePlayed = false;
 /** The touch under way started on the hero card: its sideways moves turn the card's pages, not the day. */
 let touchOnCard = false;
+/** Away longer than this, the app opens on today again. */
+const AWAY_MS = 30 * 60_000;
 
 type DayRow =
   | TimelineRow<Meal, OutboxEntry>
@@ -56,9 +59,19 @@ export default function Today() {
   const insets = useSafeAreaInsets();
   const user = useUser();
   const today = useToday();
-  const [selected, setSelected] = useState(today);
-  const date = selected > today ? today : selected;
+  const date = useShownDay(today);
+  const setSelected = useChosenDay((s) => s.choose);
+  const backToToday = useChosenDay((s) => s.reset);
   const isToday = date === today;
+  // Back after a while: on today, not on the past day looked at earlier (a meal photographed there would land on it).
+  useEffect(() => {
+    let left = Date.now();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') left = Date.now();
+      else if (Date.now() - left > AWAY_MS) backToToday();
+    });
+    return () => sub.remove();
+  }, [backToToday]);
   const day = useDay(date);
   const notes = useJournal({ from: date, to: date }).data ?? [];
   const hideCalories = useSettings((s) => s.hideCalories);
@@ -111,10 +124,11 @@ export default function Today() {
           setSelected(next);
         },
       }),
-    [date, today],
+    [date, today, setSelected],
   );
 
-  const dateLabel = formatDay(date, locale, { today: t('common.today'), yesterday: t('common.yesterday') });
+  // « Hier », « Dimanche »: the line above says the date in full.
+  const dayName = date === addDays(today, -1) ? t('common.yesterday') : new Date(`${date}T12:00:00`).toLocaleDateString(locale === 'fr' ? 'fr-FR' : 'en-US', { weekday: 'long' });
   const meals = (data?.meals ?? []).filter((m) => !hidden[m.id]);
   const empty = Boolean(data && meals.length === 0 && pending.length === 0 && queued.length === 0);
   const offline = isNetworkError(day.error);
@@ -153,12 +167,12 @@ export default function Today() {
                   {new Date(`${date}T12:00:00`).toLocaleDateString(locale === 'fr' ? 'fr-FR' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' })}
                 </Txt>
                 <Txt variant="title" numberOfLines={2}>
-                  {isToday ? greeting(t, name) : dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}
+                  {isToday ? greeting(t, name) : dayName.charAt(0).toUpperCase() + dayName.slice(1)}
                 </Txt>
               </View>
-              <StreakPill day={isToday ? data : undefined} />
+              {isToday ? <StreakPill day={data} /> : <BackToToday onPress={backToToday} />}
             </Row>
-            <WeekStrip selected={date} today={today} onSelect={setSelected} />
+            <WeekStrip selected={date} today={today} marks={data?.week} onSelect={setSelected} />
           </Reveal>
 
           <Reveal index={1} instant={!animate} style={{ gap: Space.md }}>
@@ -180,6 +194,7 @@ export default function Today() {
                 {isToday ? <AiNotice waitingForAi={outbox.some((entry) => entry.waitingFor === 'ai')} /> : null}
                 {/* Day 1, or a new morning: the invitation comes right under the hero. */}
                 {empty && isToday ? <Invite date={date} /> : null}
+                {isToday && data.date === today && !pending.length && !queued.length ? <UsualMeal today={today} meals={meals} /> : null}
                 <StatusRow day={data} />
               </>
             ) : offline ? (
@@ -214,17 +229,7 @@ export default function Today() {
         <Reveal index={2} instant={!animate}>
           {rows.length || pending.length ? (
             <>
-              <SectionTitle
-                right={
-                  <Pressy hitSlop={8} onPress={() => router.push('/journal')} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-                    <Txt variant="label" tone="secondary">
-                      {t('today.history')}
-                    </Txt>
-                    <ChevronRight size={16} color={colors.text2} />
-                  </Pressy>
-                }>
-                {t('today.dayTitle')}
-              </SectionTitle>
+              <SectionTitle right={<HistoryLink />}>{t('today.dayTitle')}</SectionTitle>
               <View style={{ gap: Space.sm }}>
                 {pending.map((p) => (
                   <PendingMealCard key={p.id} pending={p} onRetry={() => void retry(p)} onDismiss={() => dismiss(p.id)} />
@@ -252,12 +257,47 @@ export default function Today() {
                 )}
               </View>
             </>
+          ) : day.data && toLocalDate(new Date(user.createdAt)) < today ? (
+            // A day still empty keeps its way to the others.
+            <View style={{ alignItems: 'center', marginTop: Space.xl }}>
+              <HistoryLink />
+            </View>
           ) : null}
         </Reveal>
       </ScrollView>
 
       <ThumbZone date={date} bottom={thumbBottom} invite={empty && isToday} side={leftHanded ? 'left' : 'right'} />
     </View>
+  );
+}
+
+function HistoryLink() {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  return (
+    <Pressy hitSlop={8} onPress={() => router.push('/journal')} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+      <Txt variant="label" tone="secondary">
+        {t('today.history')}
+      </Txt>
+      <ChevronRight size={16} color={colors.text2} />
+    </Pressy>
+  );
+}
+
+/** On a past day, the flame's place holds the way back. */
+function BackToToday({ onPress }: { onPress: () => void }) {
+  const { t } = useI18n();
+  const { colors, elevation } = useTheme();
+  return (
+    <Animated.View entering={FadeIn.duration(200)}>
+      <Pressy
+        onPress={onPress}
+        accessibilityRole="button"
+        style={[{ flexDirection: 'row', alignItems: 'center', gap: 2, height: 34, paddingLeft: 14, paddingRight: 8, borderRadius: Radius.pill, backgroundColor: colors.surface }, elevation]}>
+        <Txt variant="label">{t('common.today')}</Txt>
+        <ChevronRight size={16} color={colors.text2} />
+      </Pressy>
+    </Animated.View>
   );
 }
 
@@ -285,7 +325,6 @@ function Invite({ date }: { date: string }) {
   );
 }
 
-/** The totals only count meals the server confirmed: said quietly under the hero. */
 /** One calm line when the AI is missing on a phone without a server, and the way to connect it. */
 function AiNotice({ waitingForAi }: { waitingForAi: boolean }) {
   const { t } = useI18n();
@@ -314,6 +353,7 @@ function AiNotice({ waitingForAi }: { waitingForAi: boolean }) {
   );
 }
 
+/** The totals only count meals the server confirmed: said quietly under the hero. */
 function WaitingNote({ count }: { count: number }) {
   const { t } = useI18n();
   const { colors } = useTheme();

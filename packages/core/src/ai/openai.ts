@@ -33,6 +33,7 @@ import {
   refused,
   reviewText,
   type TokenCounts,
+  unusable,
   usageMeter,
 } from './shared';
 import type { Ai, AiFeature, AiUsageListener } from './types';
@@ -87,8 +88,6 @@ const LABEL: Record<Optional, string> = {
 const cannotSee = (message: string) => /image|vision|multimodal|mmproj/i.test(message) && /support|multimodal|mmproj|missing/i.test(message);
 
 export const noVision = () => new HttpError(424, 'ai_no_vision', "This server's AI model can't read photos: describe the meal in words instead");
-
-const unusable = () => new HttpError(424, 'ai_bad_output', 'The AI returned an answer the app could not use, please retry');
 
 /** Message text: a string, or chunks (Mistral while it reasons) where only `text` ones count. */
 function textOf(content: unknown): string {

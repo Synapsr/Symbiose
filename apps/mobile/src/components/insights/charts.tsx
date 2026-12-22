@@ -2,11 +2,13 @@ import { View } from 'react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 
 import { Row, Txt } from '@/components/ui';
+import { useI18n } from '@/i18n';
+import { DAILY_BARS_MAX, weekly } from '@/lib/trend-logic';
 import { Radius, Space, useTheme } from '@/theme';
 
-/** Daily bars with a dashed target line; days above a "max" target turn amber, days under a "min" one can fade (`softUnder`). */
+/** Daily bars with a dashed target line; days above a "max" target turn amber, days under a "min" one can fade (`softUnder`). Over months, a bar is a week's daily average. */
 export function DayBars({
-  values,
+  values: daily,
   labels,
   target,
   kind,
@@ -20,11 +22,14 @@ export function DayBars({
   color: string;
   softUnder?: boolean;
 }) {
+  const { t } = useI18n();
   const { colors } = useTheme();
+  const byWeek = daily.length > DAILY_BARS_MAX;
+  const values = byWeek ? weekly(daily) : daily;
   const height = 140;
   const max = Math.max(target * 1.25, ...values.map((v) => v ?? 0), 1);
   const targetY = height - (target / max) * height;
-  const dense = values.length > 10;
+  const dense = values.length > 14;
   return (
     <View style={{ gap: Space.sm }}>
       <View style={{ height, flexDirection: 'row', alignItems: 'flex-end', gap: dense ? 2 : 8 }}>
@@ -45,7 +50,11 @@ export function DayBars({
           );
         })}
       </View>
-      {!dense ? (
+      {byWeek ? (
+        <Txt variant="caption" tone="tertiary" style={{ fontSize: 11 }}>
+          {t('insights.weekBars')}
+        </Txt>
+      ) : !dense ? (
         <Row gap={8}>
           {labels.map((label, i) => (
             <Txt key={i} variant="caption" tone="tertiary" style={{ flex: 1, textAlign: 'center', fontSize: 11 }}>
@@ -95,8 +104,9 @@ const MINI_WIDTH = 72;
 const MINI_HEIGHT = 28;
 
 /** Tiny daily bars: days without data stay a faint stub. */
-export function MiniBars({ values, color, max }: { values: (number | null)[]; color: string; max?: number }) {
+export function MiniBars({ values: daily, color, max }: { values: (number | null)[]; color: string; max?: number }) {
   const { colors } = useTheme();
+  const values = daily.length > DAILY_BARS_MAX ? weekly(daily) : daily;
   const top = Math.max(max ?? 0, ...values.map((v) => v ?? 0), 1);
   return (
     <View style={{ width: MINI_WIDTH, height: MINI_HEIGHT, flexDirection: 'row', alignItems: 'flex-end', gap: values.length > 10 ? 1 : 3 }}>

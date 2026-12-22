@@ -1152,8 +1152,8 @@ describe('adaptive energy', () => {
   it('measures expenditure from the logged meals and the weight trend', async () => {
     const adaptive = await insights();
     expect(adaptive).toMatchObject({ enabled: false, appliedKcal: 0, stepKcal: 100, reasons: [], clamped: false });
-    expect(adaptive.window).toEqual({ from: addDays(today, -28), to: addDays(today, -1), days: 28 });
-    expect(adaptive.data).toMatchObject({ loggedDays: 28, completeDays: 28, weighIns: 28, avgIntake: 2300, trendKgPerWeek: -0.5 });
+    expect(adaptive.window).toEqual({ from: addDays(today, -56), to: addDays(today, -1), days: 56 });
+    expect(adaptive.data).toMatchObject({ loggedDays: 56, completeDays: 56, weighIns: 56, avgIntake: 2300, trendKgPerWeek: -0.5 });
     expect(adaptive.estimate).toBeGreaterThan(2780);
     expect(adaptive.estimate).toBeLessThan(2920);
     expect(['medium', 'high']).toContain(adaptive.confidence);
@@ -1239,9 +1239,9 @@ describe('adaptive energy', () => {
       estimateKcal: adaptive.estimate,
       formulaKcal: adaptive.formula,
       confidence: adaptive.confidence,
-      windowDays: 28,
-      completeDays: 28,
-      weighIns: 28,
+      windowDays: 56,
+      completeDays: 56,
+      weighIns: 56,
       trendKgPerWeek: -0.5,
       autoAdjust: true,
       appliedKcal: 300,
