@@ -2,7 +2,7 @@ import { addDays, mealCarbLoad, type Craving, type JournalEntry, type Meal, type
 import { router, useFocusEffect } from 'expo-router';
 import { Camera, ChevronRight, CloudOff, Sparkles } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { PanResponder, Platform, RefreshControl, ScrollView, View } from 'react-native';
+import { AppState, PanResponder, Platform, RefreshControl, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -38,6 +38,8 @@ import { Radius, Space, useTheme } from '@/theme';
 let entrancePlayed = false;
 /** The touch under way started on the hero card: its sideways moves turn the card's pages, not the day. */
 let touchOnCard = false;
+/** Away longer than this, the app opens on today again. */
+const AWAY_MS = 30 * 60_000;
 
 type DayRow =
   | TimelineRow<Meal, OutboxEntry>
@@ -56,9 +58,20 @@ export default function Today() {
   const insets = useSafeAreaInsets();
   const user = useUser();
   const today = useToday();
-  const [selected, setSelected] = useState(today);
-  const date = selected > today ? today : selected;
+  // Null follows today, so the screen moves on at midnight; a chosen day holds until the next one starts.
+  const [chosen, setChosen] = useState<{ date: string; on: string } | null>(null);
+  const date = chosen && chosen.on === today && chosen.date < today ? chosen.date : today;
+  const setSelected = (next: string) => setChosen(next < today ? { date: next, on: today } : null);
   const isToday = date === today;
+  // Back after a while: on today, not on the past day looked at earlier (a meal photographed there would land on it).
+  useEffect(() => {
+    let left = Date.now();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') left = Date.now();
+      else if (Date.now() - left > AWAY_MS) setChosen(null);
+    });
+    return () => sub.remove();
+  }, []);
   const day = useDay(date);
   const notes = useJournal({ from: date, to: date }).data ?? [];
   const hideCalories = useSettings((s) => s.hideCalories);
@@ -108,7 +121,7 @@ export default function Today() {
           const next = addDays(date, g.dx < 0 ? 1 : -1);
           if (next > today) return;
           haptics.tap();
-          setSelected(next);
+          setChosen(next < today ? { date: next, on: today } : null);
         },
       }),
     [date, today],
@@ -285,7 +298,6 @@ function Invite({ date }: { date: string }) {
   );
 }
 
-/** The totals only count meals the server confirmed: said quietly under the hero. */
 /** One calm line when the AI is missing on a phone without a server, and the way to connect it. */
 function AiNotice({ waitingForAi }: { waitingForAi: boolean }) {
   const { t } = useI18n();
@@ -314,6 +326,7 @@ function AiNotice({ waitingForAi }: { waitingForAi: boolean }) {
   );
 }
 
+/** The totals only count meals the server confirmed: said quietly under the hero. */
 function WaitingNote({ count }: { count: number }) {
   const { t } = useI18n();
   const { colors } = useTheme();
