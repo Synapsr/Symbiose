@@ -22,10 +22,12 @@ const CLAUDE_PRICES: Record<string, ModelPrice> = {
   'claude-mythos-5-1': claude(10, 50, 0.25),
   'claude-fable-5': claude(10, 50, 1),
   'claude-mythos-5': claude(10, 50, 1),
+  'claude-opus-5-6': claude(4, 20, 0.2),
   'claude-opus-5-5': claude(4, 20, 0.2),
   'claude-opus-5': claude(5, 25),
   'claude-opus-4-8': claude(5, 25),
-  'claude-sonnet-5-5': claude(2, 10, 0.2),
+  'claude-sonnet-5-6': claude(2, 10, 0.1),
+  'claude-sonnet-5-5': claude(2, 10, 0.1),
   'claude-sonnet-5': claude(2, 10, 0.2),
   'claude-haiku-5-5': { ...claude(0.1, 0.5), long: claude(0.5, 2.5) },
 };

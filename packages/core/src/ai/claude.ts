@@ -24,6 +24,7 @@ import {
   planText,
   refused,
   reviewText,
+  unusable,
   usageMeter,
 } from './shared';
 import type { Ai, AiFeature, AiUsageListener, MealAnalysisInput } from './types';
@@ -41,7 +42,11 @@ const tokens = (usage: Anthropic.Beta.BetaUsage) => ({
   cacheWriteTokens: usage.cache_creation_input_tokens ?? 0,
 });
 
-const textOf = (message: Anthropic.Beta.BetaMessage) => message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('');
+const textsOf = (message: Anthropic.Beta.BetaMessage) => message.content.flatMap((block) => (block.type === 'text' ? [block.text] : []));
+const textOf = (message: Anthropic.Beta.BetaMessage) => textsOf(message).join('');
+
+/** The answer never matched the schema asked for: nothing in it can be used, asking again usually works. */
+const missedSchema = (message: Anthropic.Beta.BetaMessage) => message.stop_reason === 'schema_enforcement_failed';
 
 export function createClaudeAi(apiKey: string, model: string, workspaceId: string | null = null, onUsage?: AiUsageListener): Ai {
   const client = new Anthropic({
@@ -70,35 +75,60 @@ export function createClaudeAi(apiKey: string, model: string, workspaceId: strin
     effort: Effort;
     history?: Anthropic.Beta.BetaMessageParam[];
   }): Promise<z.infer<S>> {
-    const meterCall = meter(opts.feature);
+    const format = betaZodOutputFormat(opts.schema);
+    const ask = async (): Promise<Anthropic.Beta.BetaMessage> => {
+      const meterCall = meter(opts.feature);
+      try {
+        const response = await client.beta.messages.create({
+          model,
+          max_tokens: 16000,
+          betas: ['server-side-fallback-2026-07-01', 'structured-outputs-2025-12-15'],
+          // On a safety decline, the API retries on Anthropic's recommended fallback model.
+          fallbacks: 'default',
+          system: [{ type: 'text', text: opts.system, cache_control: { type: 'ephemeral' } }],
+          messages: [...(opts.history ?? []), { role: 'user', content: opts.content }],
+          output_config: { effort: opts.effort, format },
+        });
+        meterCall.answered(response);
+        return response;
+      } catch (error) {
+        meterCall.failed(error);
+        throw mapError(error);
+      }
+    };
+    let response = await ask();
+    if (missedSchema(response)) response = await ask();
+    if (response.stop_reason === 'refusal') throw refused();
+    if (response.stop_reason !== 'end_turn') throw incomplete();
     try {
-      const response = await client.beta.messages.parse({
-        model,
-        max_tokens: 16000,
-        betas: ['server-side-fallback-2026-07-01'],
-        // On a safety decline, the API retries on Anthropic's recommended fallback model.
-        fallbacks: 'default',
-        system: [{ type: 'text', text: opts.system, cache_control: { type: 'ephemeral' } }],
-        messages: [...(opts.history ?? []), { role: 'user', content: opts.content }],
-        output_config: { effort: opts.effort, format: betaZodOutputFormat(opts.schema) },
-      });
-      meterCall.answered(response);
-      if (response.stop_reason === 'refusal') throw refused();
-      if (response.stop_reason === 'max_tokens' || !response.parsed_output) throw incomplete();
-      return response.parsed_output as z.infer<S>;
-    } catch (error) {
-      meterCall.failed(error);
-      throw mapError(error);
+      return format.parse(textsOf(response).at(-1) ?? '') as z.infer<S>;
+    } catch {
+      throw unusable();
     }
   }
 
+  interface StreamParams {
+    system: string;
+    messages: Anthropic.Beta.BetaMessageParam[];
+    maxTokens: number;
+    tools?: Anthropic.Beta.BetaTool[];
+  }
+
   /** A streamed answer: its text goes through `onText` as it is written. */
-  async function stream(
-    feature: AiFeature,
-    params: { system: string; messages: Anthropic.Beta.BetaMessageParam[]; maxTokens: number; tools?: Anthropic.Beta.BetaTool[] },
-    onText?: (delta: string) => void,
-    signal?: AbortSignal,
-  ): Promise<Anthropic.Beta.BetaMessage> {
+  async function stream(feature: AiFeature, params: StreamParams, onText?: (delta: string) => void, signal?: AbortSignal): Promise<Anthropic.Beta.BetaMessage> {
+    let shown = false;
+    const show = (delta: string) => {
+      shown = true;
+      onText?.(delta);
+    };
+    let message = await streamOnce(feature, params, show, signal);
+    // Asked again, unless they are already reading the reply: it can't be taken back.
+    if (missedSchema(message) && !(shown && onText)) message = await streamOnce(feature, params, show, signal);
+    if (missedSchema(message)) throw incomplete();
+    return message;
+  }
+
+  async function streamOnce(feature: AiFeature, params: StreamParams, onText: (delta: string) => void, signal?: AbortSignal): Promise<Anthropic.Beta.BetaMessage> {
     const meterCall = meter(feature);
     try {
       const stream = client.beta.messages.stream(
@@ -114,7 +144,7 @@ export function createClaudeAi(apiKey: string, model: string, workspaceId: strin
         },
         signal ? { signal } : undefined,
       );
-      if (onText) stream.on('text', (delta) => onText(delta));
+      stream.on('text', (delta) => onText(delta));
       const message = await stream.finalMessage();
       meterCall.answered(message);
       if (message.stop_reason === 'refusal') throw refused();
@@ -149,8 +179,9 @@ export function createClaudeAi(apiKey: string, model: string, workspaceId: strin
       const history: Anthropic.Beta.BetaMessageParam[] = input.history.map((turn) => ({ role: turn.role, content: turn.content }));
       const messages: Anthropic.Beta.BetaMessageParam[] = [...history, { role: 'user', content: [{ type: 'text', text: coachText(input) }] }];
       const message = await stream('coach', { system: COACH, messages, maxTokens: 16000, tools: TOOLS }, onText);
+      // A reply cut short can hold half a call: only a finished one counts.
       // Eager tool input streaming skips server-side validation: `coachOutput` validates.
-      const calls = message.content.flatMap((block) => (block.type === 'tool_use' ? [{ name: block.name, input: block.input }] : []));
+      const calls = message.stop_reason === 'tool_use' ? message.content.flatMap((block) => (block.type === 'tool_use' ? [{ name: block.name, input: block.input }] : [])) : [];
       return coachOutput(textOf(message), calls);
     },
 
@@ -194,9 +225,6 @@ function mapError(error: unknown): unknown {
   if (error instanceof Anthropic.APIError) {
     return new HttpError(424, 'ai_error', `AI provider error (${error.status ?? 'unknown'})`);
   }
-  // The SDK's structured-output parser throws a plain AnthropicError on text that isn't the schema's JSON.
-  if (error instanceof Anthropic.AnthropicError) {
-    return new HttpError(424, 'ai_bad_output', 'The AI returned an answer the app could not use, please retry');
-  }
+  if (error instanceof Anthropic.AnthropicError) return unusable();
   return error;
 }

@@ -132,11 +132,11 @@ Claude is the default and the reference: Symbiose's prompts were tuned on it. Ot
 
 | `AI_PROVIDER` | Default `AI_MODEL` | Key |
 | --- | --- | --- |
-| `anthropic` | `claude-opus-5-5` | `ANTHROPIC_API_KEY` |
+| `anthropic` | `claude-opus-5-6` | `ANTHROPIC_API_KEY` |
 | `openai` | `gpt-6-astra` | `OPENAI_API_KEY` |
 | `mistral` | `mistral-large-4` | `MISTRAL_API_KEY` |
 | `gemini` | `gemini-3.8-flash` | `GEMINI_API_KEY` |
-| `openrouter` | `anthropic/claude-opus-5.5` | `OPENROUTER_API_KEY` |
+| `openrouter` | `anthropic/claude-opus-5.6` | `OPENROUTER_API_KEY` |
 | `ollama` | `gemma4` | none |
 | `openai-compatible` | required | optional, with `AI_BASE_URL` |
 

@@ -52,7 +52,7 @@ How to analyse:
 
 Then assess the meal against the person's own goals (provided in context), taking into account what they already ate today:
 - \`verdict\`: "great" (clearly supports their goals), "good", "ok" (neutral or mixed), "watch" (works against a goal they set — e.g. uses most of a daily limit).
-- \`headline\`: one specific sentence (max ~20 words) that names the number that matters for their goals, e.g. "≈18 g de sucres ajoutés, soit 70 % de ta limite du jour." or "Bel apport en protéines : 42 g, presque la moitié de ton objectif."
+- \`headline\`: one specific sentence (max ~20 words) that names the number that matters for their goals (add up the items to get it, never a guess), e.g. "≈18 g de sucres ajoutés, soit 70 % de ta limite du jour." or "Bel apport en protéines : 42 g, presque la moitié de ton objectif."
 - \`tips\`: 0 to 2 short, practical suggestions (an easy swap next time, or what to favour for the rest of the day). Leave empty when nothing useful needs saying. When \`recentWorkout\` is present (a session that ended less than 3 h before this meal) and their goals involve muscle, performance or body weight, a tip may cover recovery (enough protein; carbohydrates after a long or intense session). Otherwise don't mention activity. When \`bloodPressureCategory\` is high_normal or worse and the meal is salty (roughly 800 mg of sodium or more), a tip may suggest an easy way to cut the salt; never mention blood pressure itself or diagnose.
 - ${BLOOD_SUGAR.replace(/\n- /g, '\n  - ')}
   - Here: the headline names the meal's carbs against that guide ("≈62 g de glucides, au-dessus de ton repère de 45 g par repas." or "28 g de glucides, pile dans ton repère."), and a tip may give one of the ideas above.

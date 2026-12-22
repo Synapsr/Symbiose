@@ -25,6 +25,7 @@ import {
   refused,
   reviewText,
   type TokenCounts,
+  unusable,
   usageMeter,
 } from './shared';
 import type { Ai, AiFeature, AiUsageListener } from './types';
@@ -271,7 +272,7 @@ export function createChatGptAi(options: ChatGptOptions, onUsage?: AiUsageListen
       const raw = formatAsTool ? outcome.calls.find((c) => c.name === name)?.input : parse(outcome.text);
       if (raw === undefined || raw === null) throw emptyAnswer();
       const parsed = schema.safeParse(raw);
-      if (!parsed.success) throw new HttpError(424, 'ai_bad_output', 'The AI returned an answer the app could not use, please retry');
+      if (!parsed.success) throw unusable();
       return parsed.data;
     } catch (error) {
       call.failed(error);
@@ -370,6 +371,6 @@ function parse(text: string): unknown {
   try {
     return JSON.parse(bare);
   } catch {
-    throw new HttpError(424, 'ai_bad_output', 'The AI returned an answer the app could not use, please retry');
+    throw unusable();
   }
 }

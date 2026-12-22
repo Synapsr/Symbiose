@@ -109,8 +109,8 @@ describe('AI usage recording', () => {
 
 describe('AI prices', () => {
   it("knows Claude's published prices, by alias or dated id", () => {
-    expect(priceOf('claude-opus-5-5')).toEqual({ input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 });
-    expect(priceOf('claude-sonnet-5-5-20261001')).toMatchObject({ input: 2, output: 10, cacheRead: 0.2 });
+    expect(priceOf('claude-opus-5-6')).toEqual({ input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 });
+    expect(priceOf('claude-sonnet-5-5-20261001')).toMatchObject({ input: 2, output: 10, cacheRead: 0.1 });
     expect(priceOf('claude-opus-5')).toMatchObject({ input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 });
     expect(priceOf('claude-haiku-5-5')?.long).toMatchObject({ input: 0.5, output: 2.5 });
     expect(priceOf('gpt-test')).toBeNull();

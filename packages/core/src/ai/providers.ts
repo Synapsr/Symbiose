@@ -38,9 +38,9 @@ interface ProviderInfo {
   traits: ProviderTraits | null;
 }
 
-// Defaults checked against each provider's documentation (October 2026).
+// Defaults checked against each provider's documentation (October 2026, Claude's in December).
 export const AI_PROVIDERS: Record<AiProvider, ProviderInfo> = {
-  anthropic: { model: 'claude-opus-5-5', keyVar: 'ANTHROPIC_API_KEY', keyRequired: true, baseUrl: null, traits: null },
+  anthropic: { model: 'claude-opus-5-6', keyVar: 'ANTHROPIC_API_KEY', keyRequired: true, baseUrl: null, traits: null },
   openai: {
     model: 'gpt-6-astra',
     keyVar: 'OPENAI_API_KEY',
@@ -65,7 +65,7 @@ export const AI_PROVIDERS: Record<AiProvider, ProviderInfo> = {
   },
   // Any model on OpenRouter; the default is the one Symbiose was tuned on. Usage always ends the stream.
   openrouter: {
-    model: 'anthropic/claude-opus-5.5',
+    model: 'anthropic/claude-opus-5.6',
     keyVar: 'OPENROUTER_API_KEY',
     keyRequired: true,
     baseUrl: 'https://openrouter.ai/api/v1',
