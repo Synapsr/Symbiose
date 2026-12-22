@@ -1,11 +1,11 @@
-import { mealTotals, shortId, toLocalDate, toLocalDateTime, type CourseTarget, type FoodItem, type Meal } from '@symbiose/shared';
+import { mealTotals, mealTypeForHour, shortId, toLocalDate, toLocalDateTime, type CourseTarget, type FoodItem, type Meal } from '@symbiose/shared';
 import { useQuery } from '@tanstack/react-query';
 import { CameraView, useCameraPermissions, type BarcodeType } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ArrowUp, CloudOff, Images, Star, X, Zap, ZapOff } from 'lucide-react-native';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
@@ -14,21 +14,24 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CourseChip } from '@/components/meal/course-chip';
 import { DescribeButton, DescribeHint, usePhotoWords, WordsCaption } from '@/components/meal/photo-words';
 import { PortionStepper } from '@/components/meal/portion-stepper';
+import { WhenChips, WhenPill } from '@/components/meal/when-chips';
 import { Button, IconButton, Pressy, Row, Txt, webInput } from '@/components/ui';
 import { KeyboardAvoiding } from '@/components/ui/keyboard-avoiding';
 import { MicButton } from '@/components/ui/mic-button';
 import { dismiss } from '@/lib/nav';
-import { useI18n } from '@/i18n';
+import { useI18n, type TranslationKey } from '@/i18n';
 import { ApiError } from '@/lib/api';
 import { useCourseTarget, yourMeal } from '@/lib/courses';
 import { useDictation } from '@/lib/dictation';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, onDayLabel } from '@/lib/format';
+import { foodsFor, habitsFor, narrowed } from '@/lib/habit-logic';
 import { haptics } from '@/lib/haptics';
 import { errorMessage, useMealLogger } from '@/lib/hooks';
 import { preparePhoto } from '@/lib/image';
 import { isNetworkError } from '@/lib/outbox';
 import { useApi } from '@/lib/session';
 import { useSettings, useToast } from '@/lib/stores';
+import { missingMoment, photoMoment, timePresets, type TimePreset } from '@/lib/when-logic';
 import { NIGHT, Radius, Space, useTheme } from '@/theme';
 
 type Mode = 'photo' | 'barcode' | 'text';
@@ -44,13 +47,7 @@ interface Destination {
   at: () => { eatenAt: string; localDate: string };
 }
 
-/** When logging on a past day, keep the current time of day. */
-function timestampFor(date: string) {
-  const now = new Date();
-  if (date === toLocalDate(now)) return { eatenAt: toLocalDateTime(now), localDate: date };
-  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
-  return { eatenAt: toLocalDateTime(new Date(y, m - 1, d, now.getHours(), now.getMinutes())), localDate: date };
-}
+const stamp = (when = new Date()) => ({ eatenAt: toLocalDateTime(when), localDate: toLocalDate(when) });
 
 export default function Capture() {
   // `into`: « Ajouter un plat » from a meal's page.
@@ -60,17 +57,28 @@ export default function Capture() {
   // A capture that closely follows a meal joins it, unless the chip says otherwise.
   const choice = useCourseTarget(date, params.into);
   const [joined, setJoined] = useState(true);
-  const course = choice && joined ? choice.target : undefined;
-  const destination: Destination = {
-    course,
-    joining: choice && course ? yourMeal(t, choice.mealType) : null,
-    at: () => (course && choice?.at ? choice.at : timestampFor(date)),
-  };
-  const into = course ? { course } : null;
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const api = useApi();
+  // When it was eaten: now, or on a past day the part of it that still misses a meal. Another moment can be chosen.
+  const [opened] = useState(() => new Date());
+  const past = date !== toLocalDate(opened);
+  const day = useQuery({ queryKey: ['day', date], queryFn: () => api.day(date), enabled: past && !params.into });
+  const presets = timePresets(date, opened);
+  const [chosen, setChosen] = useState<TranslationKey | null>(null);
+  const preset = presets.find((p) => p.key === chosen) ?? presets[past ? missingMoment((day.data?.meals ?? []).map((m) => m.mealType)) : 0]!;
+  const moment = preset.key === 'journal.time.now' ? null : preset.at;
+  const following = choice && (params.into || !moment) ? choice : null;
+  const course = following && joined ? following.target : undefined;
+  const destination: Destination = {
+    course,
+    joining: following && course ? yourMeal(t, following.mealType) : null,
+    at: () => (course && following?.at ? following.at : stamp(moment ?? undefined)),
+  };
+  const into = course ? { course } : null;
   const { log, queueBarcode } = useMealLogger();
+  const showToast = useToast((s) => s.show);
+  const hideCalories = useSettings((s) => s.hideCalories);
   const [mode, setMode] = useState<Mode>(params.mode ?? 'photo');
   const [permission, requestPermission] = useCameraPermissions();
   const camera = useRef<CameraView>(null);
@@ -91,16 +99,23 @@ export default function Capture() {
   const [offlineCode, setOfflineCode] = useState<string | null>(null);
   const scanning = useRef(false);
 
-  const close = () => dismiss();
+  /** Closes the screen. The day behind it isn't the one the meal goes to: say where it went. */
+  const close = (at?: { localDate: string }) => {
+    if (at && at.localDate !== date) showToast({ message: t('capture.onDay', { day: onDayLabel(at.localDate, locale, t) }) });
+    dismiss();
+  };
 
-  const submitPhoto = async (uri: string, width: number, height: number) => {
+  /** `taken`: a photo from the gallery knows when it was; the meal it follows then, if any, is found by the server. */
+  const submitPhoto = async (uri: string, width: number, height: number, taken: Date | null = null) => {
     setBusy(true);
     try {
       const photo = await preparePhoto(uri, width, height);
       // Read now: words still being heard while the photo was prepared are in.
       const said = words.latest();
-      void log({ ...destination.at(), photoBase64: photo.base64, text: said || undefined, ...into }, { photoUri: photo.uri, label: said || t('capture.photo'), joining: destination.joining });
-      close();
+      const at = taken ? stamp(taken) : destination.at();
+      const joins = taken ? (joined ? { course: 'auto' as const } : null) : into;
+      void log({ ...at, photoBase64: photo.base64, text: said || undefined, ...joins }, { photoUri: photo.uri, label: said || t('capture.photo'), joining: taken ? null : destination.joining });
+      close(at);
     } catch {
       setBusy(false);
       haptics.warning();
@@ -117,9 +132,9 @@ export default function Capture() {
 
   const pickFromGallery = async () => {
     words.hush();
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9 });
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9, exif: true });
     const asset = result.canceled ? null : result.assets[0];
-    if (asset) await submitPhoto(asset.uri, asset.width, asset.height);
+    if (asset) await submitPhoto(asset.uri, asset.width, asset.height, params.into || chosen ? null : photoMoment(asset.exif, date, new Date()));
   };
 
   const onBarcode = async (code: string) => {
@@ -144,8 +159,9 @@ export default function Capture() {
 
   const addProduct = () => {
     if (!product) return;
-    void log({ ...destination.at(), items: [{ ...product, grams }], ...into }, { label: product.name, joining: destination.joining });
-    close();
+    const at = destination.at();
+    void log({ ...at, items: [{ ...product, grams }], ...into }, { label: product.name, joining: destination.joining });
+    close(at);
   };
 
   const keepOfflineCode = () => {
@@ -192,24 +208,26 @@ export default function Capture() {
         </View>
       ) : null}
 
-      {mode === 'text' ? <TextMode date={date} destination={destination} initial={words.text.trim()} onDone={close} /> : null}
+      {mode === 'text' ? <TextMode destination={destination} initial={words.text.trim()} hideCalories={hideCalories} when={params.into ? null : { presets, selected: preset, onSelect: setChosen }} onDone={close} /> : null}
 
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: WHITE }, flashStyle]} />
 
       {/* Top bar */}
       <Row style={{ position: 'absolute', top: insets.top + Space.sm, left: Space.lg, right: Space.lg, justifyContent: 'space-between' }}>
-        <IconButton label={t('common.close')} variant="glass" icon={<X size={22} color={WHITE} />} onPress={close} />
+        <IconButton label={t('common.close')} variant="glass" icon={<X size={22} color={WHITE} />} onPress={() => close()} />
         {mode !== 'text' ? (
-          <IconButton label="torch" variant="glass" icon={torch ? <Zap size={20} color={WHITE} /> : <ZapOff size={20} color={WHITE} />} onPress={() => setTorch(!torch)} />
+          <IconButton label={t(torch ? 'capture.torchOff' : 'capture.torchOn')} variant="glass" icon={torch ? <Zap size={20} color={WHITE} /> : <ZapOff size={20} color={WHITE} />} onPress={() => setTorch(!torch)} />
         ) : null}
       </Row>
 
-      {/* Where it goes, between the two buttons: only when it follows a meal. */}
-      {choice ? (
-        <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + Space.sm + 4, left: 0, right: 0, alignItems: 'center' }}>
-          <CourseChip choice={choice} joined={joined} onToggle={() => setJoined(!joined)} />
-        </View>
-      ) : null}
+      {/* Between the two buttons: the meal it follows, or when it was on a past day. Written meals choose under their words. */}
+      <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + Space.sm + 4, left: 0, right: 0, alignItems: 'center' }}>
+        {following ? (
+          <CourseChip choice={following} joined={joined} onToggle={() => setJoined(!joined)} />
+        ) : moment && !params.into && mode !== 'text' ? (
+          <WhenPill at={moment} onPress={() => setChosen(presets[(presets.indexOf(preset) + 1) % presets.length]!.key)} />
+        ) : null}
+      </View>
 
       {/* Product sheet after a barcode scan */}
       {product ? (
@@ -221,10 +239,10 @@ export default function Capture() {
               {product.name}
             </Txt>
             <Txt variant="caption" tone="secondary">
-              {[product.brand, `${formatAmount('kcal', product.per100g.kcal, locale)} · ${formatAmount('sugar', product.per100g.sugar, locale)} ${t('capture.per100')}`].filter(Boolean).join(' · ')}
+              {[product.brand, hideCalories ? null : formatAmount('kcal', product.per100g.kcal, locale), `${formatAmount('sugar', product.per100g.sugar, locale)} ${t('capture.per100')}`].filter(Boolean).join(' · ')}
             </Txt>
           </View>
-          <ProductPortion product={product} grams={grams} onChange={setGrams} />
+          <ProductPortion product={product} grams={grams} hideCalories={hideCalories} onChange={setGrams} />
           <Row gap={Space.sm}>
             <Button
               title={t('common.cancel')}
@@ -316,21 +334,30 @@ export default function Capture() {
   );
 }
 
-function ProductPortion({ product, grams, onChange }: { product: FoodItem; grams: number; onChange: (g: number) => void }) {
+function ProductPortion({ product, grams, hideCalories, onChange }: { product: FoodItem; grams: number; hideCalories: boolean; onChange: (g: number) => void }) {
   const { locale, nutrient } = useI18n();
   const totals = mealTotals([{ ...product, grams }]);
   return (
     <View style={{ gap: Space.md }}>
       <PortionStepper grams={grams} base={product.grams} onChange={onChange} />
       <Txt variant="label" tone="secondary" style={{ textAlign: 'center' }}>
-        {formatAmount('kcal', totals.kcal, locale)} · {nutrient('addedSugar')} {formatAmount('addedSugar', totals.addedSugar, locale)} · {nutrient('protein')} {formatAmount('protein', totals.protein, locale)}
+        {[hideCalories ? null : formatAmount('kcal', totals.kcal, locale), ...(['addedSugar', 'protein'] as const).map((key) => `${nutrient(key)} ${formatAmount(key, totals[key], locale)}`)].filter(Boolean).join(' · ')}
       </Txt>
     </View>
   );
 }
 
-/** Describe the meal in words (keyboard dictation works great), or re-log a recent food in one tap. */
-function TextMode({ date, destination, initial, onDone }: { date: string; destination: Destination; initial: string; onDone: () => void }) {
+interface TextModeProps {
+  destination: Destination;
+  initial: string;
+  hideCalories: boolean;
+  /** Null when the meal it joins says when. */
+  when: { presets: TimePreset[]; selected: TimePreset; onSelect: (key: TranslationKey) => void } | null;
+  onDone: (at: { localDate: string }) => void;
+}
+
+/** Describe the meal in words (keyboard dictation works great), or log a usual meal or a recent food in one tap. */
+function TextMode({ destination, initial, hideCalories, when, onDone }: TextModeProps) {
   const { t, locale } = useI18n();
   const insets = useSafeAreaInsets();
   const api = useApi();
@@ -339,87 +366,122 @@ function TextMode({ date, destination, initial, onDone }: { date: string; destin
   // Words said in photo mode come along.
   const [text, setText] = useState(initial);
   const dictation = useDictation(text, setText);
-  const library = useQuery({ queryKey: ['library', date], queryFn: () => api.library(toLocalDate()) });
+  const today = toLocalDate();
+  const library = useQuery({ queryKey: ['library', today], queryFn: () => api.library(today) });
 
   const send = () => {
     if (!text.trim()) return;
-    const { course, joining, at } = destination;
-    void log({ ...at(), text: text.trim(), ...(course ? { course } : null) }, { label: text.trim(), joining });
-    onDone();
+    const { course, joining } = destination;
+    const at = destination.at();
+    void log({ ...at, text: text.trim(), ...(course ? { course } : null) }, { label: text.trim(), joining });
+    onDone(at);
   };
 
   const relogItem = (item: FoodItem) => {
-    const { course, joining, at } = destination;
-    void log({ ...at(), items: [{ ...item, id: shortId(), source: 'library' }], title: item.name, ...(course ? { course } : null) }, { label: item.name, joining });
-    onDone();
+    const { course, joining } = destination;
+    const at = destination.at();
+    void log({ ...at, items: [{ ...item, id: shortId(), source: 'library' }], title: item.name, ...(course ? { course } : null) }, { label: item.name, joining });
+    onDone(at);
   };
 
   // Without network the copy waits in the queue; anything else is said in a toast once the screen is closed.
   const relogMeal = (meal: Meal) => {
-    onDone();
-    relog(meal, destination.at(), destination.course).catch((error: unknown) => {
+    const at = destination.at();
+    onDone(at);
+    relog(meal, at, destination.course).catch((error: unknown) => {
       haptics.warning();
       showToast({ message: errorMessage(error, t('common.error'), t('common.offline')) });
     });
   };
 
+  // What is usually eaten at that moment comes first, and typing narrows the lists as long as something matches.
+  const type = mealTypeForHour((when?.selected.at ?? new Date()).getHours());
+  const usual = habitsFor(library.data?.habits, type);
+  const lists = {
+    usual,
+    favorites: (library.data?.favoriteMeals ?? []).filter((meal) => !usual.some((u) => u.id === meal.id)),
+    recent: foodsFor(library.data?.recentItems ?? [], type),
+  };
+  const matching = {
+    usual: narrowed(lists.usual, (meal) => meal.title, text),
+    favorites: narrowed(lists.favorites, (meal) => meal.title, text),
+    recent: narrowed(lists.recent, (food) => food.item.name, text),
+  };
+  const shown = matching.usual.length || matching.favorites.length || matching.recent.length ? matching : lists;
+
+  const mealRow = (meal: Meal, icon: ReactNode) => (
+    <Pressy key={meal.id} onPress={() => relogMeal(meal)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: Space.md, padding: Space.md, borderRadius: Radius.lg, backgroundColor: '#161618' }}>
+      {icon}
+      <Txt variant="label" style={{ color: WHITE, flex: 1 }} numberOfLines={1}>
+        {meal.title}
+      </Txt>
+      {hideCalories ? null : (
+        <Txt variant="caption" style={{ color: DIM }}>
+          {formatAmount('kcal', meal.totals.kcal, locale)}
+        </Txt>
+      )}
+    </Pressy>
+  );
+
   return (
     <KeyboardAvoiding style={{ flex: 1, backgroundColor: '#0A0A0B', paddingTop: insets.top + 72, paddingBottom: insets.bottom + 72 }}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: Space.xl, gap: Space.xl }}>
-        <View style={{ backgroundColor: '#161618', borderRadius: Radius.xl, padding: Space.lg, gap: Space.md }}>
-          <TextInput
-            value={text}
-            onChangeText={setText}
-            placeholder={dictation.listening ? t('dictation.listening') : t('capture.textPlaceholder')}
-            placeholderTextColor="rgba(255,255,255,0.35)"
-            multiline
-            autoFocus
-            style={[{ minHeight: 110, color: WHITE, fontSize: 20, lineHeight: 27, textAlignVertical: 'top' }, webInput]}
-          />
-          <Row style={{ justifyContent: 'flex-end' }}>
-            <MicButton dictation={dictation} size={42} tint={DIM} style={{ marginLeft: -6, marginRight: 'auto' }} />
-            <Pressy
-              onPress={send}
-              disabled={!text.trim()}
-              accessibilityLabel={t('capture.send')}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: WHITE, borderRadius: Radius.pill, paddingHorizontal: Space.lg, height: 42 }}>
-              <Txt variant="label" style={{ color: '#000' }}>
-                {t('capture.send')}
-              </Txt>
-              <ArrowUp size={18} color="#000" />
-            </Pressy>
-          </Row>
+        <View style={{ gap: Space.md }}>
+          <View style={{ backgroundColor: '#161618', borderRadius: Radius.xl, padding: Space.lg, gap: Space.md }}>
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              placeholder={dictation.listening ? t('dictation.listening') : t('capture.textPlaceholder')}
+              placeholderTextColor="rgba(255,255,255,0.35)"
+              multiline
+              autoFocus
+              style={[{ minHeight: 82, color: WHITE, fontSize: 20, lineHeight: 27, textAlignVertical: 'top' }, webInput]}
+            />
+            <Row style={{ justifyContent: 'flex-end' }}>
+              <MicButton dictation={dictation} size={42} tint={DIM} style={{ marginLeft: -6, marginRight: 'auto' }} />
+              <Pressy
+                onPress={send}
+                disabled={!text.trim()}
+                accessibilityLabel={t('capture.send')}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: WHITE, borderRadius: Radius.pill, paddingHorizontal: Space.lg, height: 42 }}>
+                <Txt variant="label" style={{ color: '#000' }}>
+                  {t('capture.send')}
+                </Txt>
+                <ArrowUp size={18} color="#000" />
+              </Pressy>
+            </Row>
+          </View>
+          {when ? <WhenChips presets={when.presets} selected={when.selected.key} onSelect={when.onSelect} /> : null}
         </View>
 
-        {library.data?.favoriteMeals.length ? (
+        {shown.usual.length ? (
+          <View style={{ gap: Space.sm }}>
+            <Txt variant="overline" style={{ color: DIM }}>
+              {t('usual.section')}
+            </Txt>
+            {shown.usual.map((meal) => mealRow(meal, <Txt style={{ fontSize: 18 }}>{meal.items.find((i) => i.emoji)?.emoji ?? '🍽️'}</Txt>))}
+          </View>
+        ) : null}
+
+        {shown.favorites.length ? (
           <View style={{ gap: Space.sm }}>
             <Txt variant="overline" style={{ color: DIM }}>
               {t('capture.favorites')}
             </Txt>
-            {library.data.favoriteMeals.slice(0, 6).map((meal) => (
-              <Pressy key={meal.id} onPress={() => relogMeal(meal)} style={{ flexDirection: 'row', alignItems: 'center', gap: Space.md, padding: Space.md, borderRadius: Radius.lg, backgroundColor: '#161618' }}>
-                <Star size={16} color="#FFD60A" fill="#FFD60A" />
-                <Txt variant="label" style={{ color: WHITE, flex: 1 }} numberOfLines={1}>
-                  {meal.title}
-                </Txt>
-                <Txt variant="caption" style={{ color: DIM }}>
-                  {formatAmount('kcal', meal.totals.kcal, locale)}
-                </Txt>
-              </Pressy>
-            ))}
+            {shown.favorites.slice(0, 6).map((meal) => mealRow(meal, <Star size={16} color="#FFD60A" fill="#FFD60A" />))}
           </View>
         ) : null}
 
-        {library.data?.recentItems.length ? (
+        {shown.recent.length ? (
           <View style={{ gap: Space.sm }}>
             <Txt variant="overline" style={{ color: DIM }}>
               {t('capture.recent')}
             </Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Space.sm }}>
-              {library.data.recentItems.slice(0, 18).map(({ key, item }) => (
-                <Pressy key={key} onPress={() => relogItem(item)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14, borderRadius: Radius.pill, backgroundColor: '#161618' }}>
+              {shown.recent.slice(0, 18).map(({ key, item }) => (
+                <Pressy key={key} onPress={() => relogItem(item)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, maxWidth: '100%', paddingHorizontal: 14, borderRadius: Radius.pill, backgroundColor: '#161618' }}>
                   {item.emoji ? <Txt>{item.emoji}</Txt> : null}
-                  <Txt variant="label" style={{ color: WHITE }} numberOfLines={1}>
+                  <Txt variant="label" style={{ color: WHITE, flexShrink: 1 }} numberOfLines={1}>
                     {item.name}
                   </Txt>
                   <Txt variant="caption" style={{ color: DIM }}>

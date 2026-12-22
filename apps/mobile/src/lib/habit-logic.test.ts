@@ -1,7 +1,7 @@
 import type { FoodSuggestion, MealHabit, MealType } from '@symbiose/shared';
 import { describe, expect, it } from 'vitest';
 
-import { foodsFor, mealDue, usualMeal } from './habit-logic';
+import { foodsFor, habitsFor, mealDue, narrowed, usualMeal } from './habit-logic';
 
 const habit = (title: string, mealType: MealType, share: number, limitShare = 0.1) =>
   ({ meal: { title, mealType, insight: { flags: [{ nutrient: 'addedSugar', kind: 'max', share: limitShare }] } }, days: 5, share }) as unknown as MealHabit;
@@ -39,5 +39,26 @@ describe('foodsFor', () => {
     expect(foodsFor(list, 'breakfast').map((f) => f.key)).toEqual(['skyr', 'cafe', 'riz']);
     // An older server doesn't say when: the most frequent first.
     expect(foodsFor([food('a', 1), food('b', 3)], 'lunch').map((f) => f.key)).toEqual(['b', 'a']);
+  });
+});
+
+describe('habitsFor', () => {
+  it('keeps a few of the moment, weak ones included', () => {
+    const habits = [habit('Skyr', 'breakfast', 0.7), habit('Pizza', 'dinner', 0.5), habit('Tartines', 'breakfast', 0.2), habit('Œufs', 'breakfast', 0.1), habit('Porridge', 'breakfast', 0.1)];
+    expect(habitsFor(habits, 'breakfast').map((m) => m.title)).toEqual(['Skyr', 'Tartines', 'Œufs']);
+    expect(habitsFor(undefined, 'lunch')).toEqual([]);
+  });
+});
+
+describe('narrowed', () => {
+  const names = ['Pâtes carbonara', 'Café au lait', 'Pâte à tartiner'];
+  const find = (typed: string) => narrowed(names, (name) => name, typed);
+
+  it('finds every word typed, accents or not, in any order', () => {
+    expect(find('pat')).toEqual(['Pâtes carbonara', 'Pâte à tartiner']);
+    expect(find('Carbo pâtes')).toEqual(['Pâtes carbonara']);
+    expect(find('lait, café')).toEqual(['Café au lait']);
+    expect(find('  ')).toEqual(names);
+    expect(find('soupe')).toEqual([]);
   });
 });

@@ -26,3 +26,21 @@ export function foodsFor(items: readonly FoodSuggestion[], type: MealType): Food
   const then = (item: FoodSuggestion) => item.byMeal?.[type] ?? 0;
   return [...items].sort((a, b) => then(b) - then(a) || b.count - a.count);
 }
+
+/** The usual meals of a moment, to pick from while writing: a few, the steadiest first. */
+export const habitsFor = (habits: readonly MealHabit[] | undefined, type: MealType): Meal[] => (habits ?? []).filter((h) => h.meal.mealType === type).slice(0, 3).map((h) => h.meal);
+
+const plain = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+/** What is being typed, looked for in the lists below it: every word, in any order, accents or not. */
+export function narrowed<T>(list: readonly T[], nameOf: (entry: T) => string, typed: string): T[] {
+  const words = plain(typed).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  return list.filter((entry) => {
+    const name = plain(nameOf(entry));
+    return words.every((word) => name.includes(word));
+  });
+}

@@ -8,10 +8,12 @@ import { useI18n } from '@/i18n';
 
 import { ApiError } from './api';
 import { explainApiError } from './error-texts';
+import { openDay } from './chosen-day';
 import { joinedCourse, withMeal, yourMeal } from './course-logic';
 import { withoutMeal } from './day-logic';
 import { claimReward, feedback } from './feedback';
 import { firstMeal } from './feedback-logic';
+import { onDayLabel } from './format';
 import { haptics } from './haptics';
 import { grantedScopes, health, HEALTH_SCOPES, healthModules, inferWalkIntensity } from './health';
 import { dropEntry, isNetworkError, kickOutbox, openOutbox, releaseCapture, setWaitingFor, stashCapture, useOutbox, type OutboxEntry } from './outbox';
@@ -156,7 +158,7 @@ export function useSeparateCourse() {
  */
 export function useMealLogger() {
   const api = useApi();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const queryClient = useQueryClient();
   const refresh = useRefreshAfterMeal();
   const upsert = usePending((s) => s.upsert);
@@ -193,6 +195,9 @@ export function useMealLogger() {
     [remove, showToast, t],
   );
 
+  // « Ajouté à hier »: a meal of another day says where it went.
+  const elsewhere = useCallback((localDate: string) => (localDate === toLocalDate() ? null : t('today.mealLoggedOn', { day: onDayLabel(localDate, locale, t) })), [locale, t]);
+
   const run = useCallback(
     async (entry: PendingMeal) => {
       keep(captureEntry(entry, entry.joining ? `${t('courses.joining', { meal: entry.joining })} · ${entry.label}` : entry.label), entry.input.photoBase64);
@@ -221,7 +226,7 @@ export function useMealLogger() {
               }
             : {
                 // The AI has a question: the toast says so, and a tap opens it.
-                message: question ? `${t('today.mealLogged')}${question}` : `${welcome ? t('reward.firstMeal') : t('today.mealLogged')} · ${meal.title}`,
+                message: question ? `${t('today.mealLogged')}${question}` : `${welcome ? t('reward.firstMeal') : (elsewhere(meal.localDate) ?? t('today.mealLogged'))} · ${meal.title}`,
                 onPress: () => router.push({ pathname: '/meal/[id]', params: { id: meal.id } }),
                 action: {
                   label: t('today.undo'),
@@ -238,11 +243,14 @@ export function useMealLogger() {
         // Validation and AI errors show on the card, as before.
         void dropEntry(entry.id);
         haptics.warning();
-        upsert({ ...entry, status: 'error', error: errorMessage(error, t('common.error'), t('common.offline')) });
+        const message = errorMessage(error, t('common.error'), t('common.offline'));
+        upsert({ ...entry, status: 'error', error: message });
+        // The card waits on that day, which may not be the one on screen.
+        if (elsewhere(entry.input.localDate)) showToast({ message, onPress: () => openDay(entry.input.localDate) });
         return null;
       }
     },
-    [api, healthEnabled, joined, keep, park, queryClient, refresh, remove, separate, showToast, t, upsert],
+    [api, elsewhere, healthEnabled, joined, keep, park, queryClient, refresh, remove, separate, showToast, t, upsert],
   );
 
   /** `preview.joining`: the meal it joins as a course, as the toast and the waiting card say it (« ton déjeuner »). */
@@ -298,7 +306,7 @@ export function useMealLogger() {
                 ...(single ? { action: { label: t('courses.separate'), onPress: () => void separate(copy, added) } } : null),
               }
             : {
-                message: `${t('detail.relogged')} · ${copy.title}`,
+                message: `${elsewhere(copy.localDate) ?? t('detail.relogged')} · ${copy.title}`,
                 onPress: () => router.push({ pathname: '/meal/[id]', params: { id: copy.id } }),
                 action: { label: t('today.undo'), onPress: () => void api.deleteMeal(copy.id).then(() => refresh(copy)) },
               },
@@ -311,7 +319,7 @@ export function useMealLogger() {
         throw error;
       }
     },
-    [api, keep, park, queryClient, refresh, separate, showToast, t],
+    [api, elsewhere, keep, park, queryClient, refresh, separate, showToast, t],
   );
 
   /** A product scanned without network: looked up, then logged at its standard portion (into its meal, with `course`), once back online. */

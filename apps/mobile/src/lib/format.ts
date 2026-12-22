@@ -55,6 +55,13 @@ export function formatDay(localDate: string, locale: Locale, labels: { today: st
   });
 }
 
+/** The same inside a sentence: « pour hier », « pour jeudi 30 oct. ». */
+export function onDayLabel(localDate: string, locale: Locale, t: (key: 'common.today' | 'common.yesterday') => string): string {
+  const [today, yesterday] = [t('common.today'), t('common.yesterday')];
+  const label = formatDay(localDate, locale, { today, yesterday });
+  return label === today || label === yesterday ? label.toLowerCase() : label;
+}
+
 /** "75,0", "74,6": a weight always with its one decimal, so a column of them lines up. */
 export function formatKg(kg: number, locale: Locale): string {
   const key = `${locale}:kg`;
