@@ -19,6 +19,7 @@ import { CAPTURE_SIZE, ThumbZone } from '@/components/today/thumb-zone';
 import { WeekStrip } from '@/components/today/week-strip';
 import { Card, Pressy, Reveal, Row, SectionTitle, Skeleton, Txt } from '@/components/ui';
 import { useI18n } from '@/i18n';
+import { useChosenDay, useShownDay } from '@/lib/chosen-day';
 import { formatDay } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { errorMessage, useDay, useHealthSync, useMealLogger, useToday } from '@/lib/hooks';
@@ -58,20 +59,19 @@ export default function Today() {
   const insets = useSafeAreaInsets();
   const user = useUser();
   const today = useToday();
-  // Null follows today, so the screen moves on at midnight; a chosen day holds until the next one starts.
-  const [chosen, setChosen] = useState<{ date: string; on: string } | null>(null);
-  const date = chosen && chosen.on === today && chosen.date < today ? chosen.date : today;
-  const setSelected = (next: string) => setChosen(next < today ? { date: next, on: today } : null);
+  const date = useShownDay(today);
+  const setSelected = useChosenDay((s) => s.choose);
+  const backToToday = useChosenDay((s) => s.reset);
   const isToday = date === today;
   // Back after a while: on today, not on the past day looked at earlier (a meal photographed there would land on it).
   useEffect(() => {
     let left = Date.now();
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') left = Date.now();
-      else if (Date.now() - left > AWAY_MS) setChosen(null);
+      else if (Date.now() - left > AWAY_MS) backToToday();
     });
     return () => sub.remove();
-  }, []);
+  }, [backToToday]);
   const day = useDay(date);
   const notes = useJournal({ from: date, to: date }).data ?? [];
   const hideCalories = useSettings((s) => s.hideCalories);
@@ -121,10 +121,10 @@ export default function Today() {
           const next = addDays(date, g.dx < 0 ? 1 : -1);
           if (next > today) return;
           haptics.tap();
-          setChosen(next < today ? { date: next, on: today } : null);
+          setSelected(next);
         },
       }),
-    [date, today],
+    [date, today, setSelected],
   );
 
   const dateLabel = formatDay(date, locale, { today: t('common.today'), yesterday: t('common.yesterday') });
@@ -169,9 +169,9 @@ export default function Today() {
                   {isToday ? greeting(t, name) : dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}
                 </Txt>
               </View>
-              <StreakPill day={isToday ? data : undefined} />
+              {isToday ? <StreakPill day={data} /> : <BackToToday onPress={backToToday} />}
             </Row>
-            <WeekStrip selected={date} today={today} onSelect={setSelected} />
+            <WeekStrip selected={date} today={today} marks={data?.week} onSelect={setSelected} />
           </Reveal>
 
           <Reveal index={1} instant={!animate} style={{ gap: Space.md }}>
@@ -271,6 +271,23 @@ export default function Today() {
 
       <ThumbZone date={date} bottom={thumbBottom} invite={empty && isToday} side={leftHanded ? 'left' : 'right'} />
     </View>
+  );
+}
+
+/** On a past day, the flame's place holds the way back. */
+function BackToToday({ onPress }: { onPress: () => void }) {
+  const { t } = useI18n();
+  const { colors, elevation } = useTheme();
+  return (
+    <Animated.View entering={FadeIn.duration(200)}>
+      <Pressy
+        onPress={onPress}
+        accessibilityRole="button"
+        style={[{ flexDirection: 'row', alignItems: 'center', gap: 2, height: 34, paddingLeft: 14, paddingRight: 8, borderRadius: Radius.pill, backgroundColor: colors.surface }, elevation]}>
+        <Txt variant="label">{t('common.today')}</Txt>
+        <ChevronRight size={16} color={colors.text2} />
+      </Pressy>
+    </Animated.View>
   );
 }
 
