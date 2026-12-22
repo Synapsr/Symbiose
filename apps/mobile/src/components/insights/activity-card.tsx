@@ -8,6 +8,7 @@ import { Row, Txt } from '@/components/ui';
 import { WORKOUT_ICONS, workoutTypeKey } from '@/components/workout-meta';
 import { useI18n } from '@/i18n';
 import { formatNumber, weekdayInitial } from '@/lib/format';
+import { DAILY_BARS_MAX } from '@/lib/trend-logic';
 import { Space, useTheme } from '@/theme';
 
 /** Nothing to show yet: no session and no steps over the period. */
@@ -25,6 +26,10 @@ export function ActivityCard({ activity }: { activity: InsightsActivity }) {
   const { goals } = activity;
   const weekly = Math.round(activity.weeklyMinutes);
   const reached = goals.weeklyActiveMinutes > 0 && weekly >= goals.weeklyActiveMinutes;
+
+  // Over months a bar is a week: a day of rest counts in its average.
+  const rest = activity.days.length > DAILY_BARS_MAX ? 0 : null;
+  const minutes = activity.days.map((d) => d.activeMinutes || rest);
 
   const stepDays = activity.days.filter((d) => d.steps !== null);
   const avgSteps = stepDays.length ? Math.round(stepDays.reduce((sum, d) => sum + (d.steps ?? 0), 0) / stepDays.length) : null;
@@ -55,10 +60,10 @@ export function ActivityCard({ activity }: { activity: InsightsActivity }) {
         value={value}
         caption={caption}
         captionColor={(hasSessions && reached) || (!hasSessions && stepsReached) ? colors.accentText : undefined}
-        chart={<MiniBars values={activity.days.map((d) => (hasSessions ? d.activeMinutes || null : d.steps))} color={colors.accent} />}>
+        chart={<MiniBars values={hasSessions ? minutes : activity.days.map((d) => d.steps)} color={colors.accent} />}>
         {hasSessions ? (
           <DayBars
-            values={activity.days.map((d) => (d.activeMinutes > 0 ? d.activeMinutes : null))}
+            values={minutes}
             labels={activity.days.map((d) => weekdayInitial(d.date, locale))}
             target={goals.weeklyActiveMinutes / 7}
             kind="min"

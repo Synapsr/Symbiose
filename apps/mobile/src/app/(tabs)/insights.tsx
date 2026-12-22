@@ -1,4 +1,4 @@
-import { goalNutrient, type InsightsResponse, type NutrientKey } from '@symbiose/shared';
+import { addDays, goalNutrient, toLocalDate, type InsightsResponse, type NutrientKey } from '@symbiose/shared';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Camera, ChartNoAxesColumn, FileDown } from 'lucide-react-native';
@@ -38,8 +38,9 @@ export default function Insights() {
   const today = useToday();
   const queryClient = useQueryClient();
   const hideCalories = useSettings((s) => s.hideCalories);
-  const [range, setRange] = useState<'7' | '30'>('7');
+  const [range, setRange] = useState<'7' | '30' | '90'>('7');
   const days = Number(range);
+  const joined = toLocalDate(new Date(useUser().createdAt));
   const query = useQuery({
     queryKey: ['insights', days, today, hideCalories],
     queryFn: () => api.insights(days, today, hideCalories),
@@ -70,6 +71,8 @@ export default function Insights() {
           options={[
             { value: '7', label: t('insights.week') },
             { value: '30', label: t('insights.month') },
+            // Once there is more than a month to look back on.
+            ...(joined < addDays(today, -30) ? [{ value: '90' as const, label: t('insights.quarter') }] : []),
           ]}
         />
       </View>
