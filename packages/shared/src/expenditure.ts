@@ -13,9 +13,15 @@ import type { ExpenditureConfidence, ExpenditureEstimate, ExpenditureReason, Wei
 
 /** Energy in a kilogram of body-weight change (the classic 3 500 kcal per pound). */
 export const KCAL_PER_KG = 7700;
-/** The window looks back this far, ending the day before (that day isn't over)… */
-export const EXPENDITURE_WINDOW_DAYS = 28;
-/** …and needs at least this much history. */
+/**
+ * The window looks back this far, ending the day before (that day isn't over).
+ * Eight weeks: water comes and goes over weeks (salt, a cycle, a holiday), and
+ * over four of them it could move the measure by a thousand kcal.
+ */
+export const EXPENDITURE_WINDOW_DAYS = 56;
+/** After a break in the notes, a shorter window can be complete before the long one is. */
+const WINDOWS = [EXPENDITURE_WINDOW_DAYS, 42, 28];
+/** It needs at least this much history. */
 export const EXPENDITURE_MIN_DAYS = 14;
 export const EXPENDITURE_MIN_WEIGH_INS = 6;
 /** Share of the window's days that must look completely logged. */
@@ -94,12 +100,22 @@ export interface ExpenditureInput {
 }
 
 /**
- * Measured maintenance over the last 14–28 days, with how much to trust it.
- * Returns no estimate, with the reasons and what's missing, until there are
- * enough complete days and weigh-ins spread over the window.
+ * Measured maintenance over the last 14–56 days, the longest window with
+ * enough data, and how much to trust it. Returns no estimate, with the reasons
+ * and what's missing, until there are enough complete days and weigh-ins
+ * spread over the shortest one.
  */
-export function estimateExpenditure({ end, intake, weights, formulaFor, bmr }: ExpenditureInput): ExpenditureEstimate {
-  const rangeStart = addDays(end, -(EXPENDITURE_WINDOW_DAYS - 1));
+export function estimateExpenditure(input: ExpenditureInput): ExpenditureEstimate {
+  let result = estimateOver(WINDOWS[0]!, input);
+  for (const days of WINDOWS.slice(1)) {
+    if (result.estimate !== null) break;
+    result = estimateOver(days, input);
+  }
+  return result;
+}
+
+function estimateOver(windowDays: number, { end, intake, weights, formulaFor, bmr }: ExpenditureInput): ExpenditureEstimate {
+  const rangeStart = addDays(end, -(windowDays - 1));
   const inRange = (date: string) => date >= rangeStart && date <= end;
   const loggedDates = [...intake.keys()].filter(inRange).sort();
   const rangeWeights = weights.filter((w) => inRange(w.date)).sort((a, b) => a.date.localeCompare(b.date));
@@ -133,7 +149,7 @@ export function estimateExpenditure({ end, intake, weights, formulaFor, bmr }: E
     weighIns: Math.max(0, EXPENDITURE_MIN_WEIGH_INS - points.length, 2 - secondHalf),
   };
   if (reasons.includes('weigh_ins_bunched') && firstHalf < 2 && dataStart) {
-    missing.days = Math.max(missing.days, daysUntilSpread(points.map((p) => p.date), dataStart, end));
+    missing.days = Math.max(missing.days, daysUntilSpread(windowDays, points.map((p) => p.date), dataStart, end));
   }
 
   const fit = points.length >= 2 ? fitWeightTrend(points.map((p) => ({ t: daysBetween(from, p.date), kg: p.kg }))) : null;
@@ -171,15 +187,15 @@ export function estimateExpenditure({ end, intake, weights, formulaFor, bmr }: E
 }
 
 /** Days until the window's first half holds 2 weigh-ins, if the person weighs in daily from tomorrow. */
-function daysUntilSpread(dates: string[], dataStart: string, end: string): number {
-  for (let k = 1; k <= EXPENDITURE_WINDOW_DAYS; k++) {
+function daysUntilSpread(windowDays: number, dates: string[], dataStart: string, end: string): number {
+  for (let k = 1; k <= windowDays; k++) {
     const newEnd = addDays(end, k);
-    const from = latest([dataStart, addDays(newEnd, -(EXPENDITURE_WINDOW_DAYS - 1))]);
+    const from = latest([dataStart, addDays(newEnd, -(windowDays - 1))]);
     const mid = addDays(from, Math.floor((daysBetween(from, newEnd) + 1) / 2));
     const all = [...dates, ...dateRange(addDays(end, 1), newEnd)];
     if (all.filter((d) => d >= from && d < mid).length >= 2) return k;
   }
-  return EXPENDITURE_WINDOW_DAYS;
+  return windowDays;
 }
 
 /** Only these are good enough to move the budget. */

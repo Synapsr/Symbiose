@@ -46,7 +46,7 @@ The model never sets a number the user sees without a deterministic pass.
 
 Without an AI, a keyword-based planner produces a reasonable plan so the app stays usable.
 
-**Adaptive energy.** Once there are enough complete days and weigh-ins, `packages/shared/src/expenditure.ts` measures what the person really burns: average logged intake minus the energy of the weight trend (a Theil–Sen line, so a water spike barely moves it), over the last 14 to 28 days. Partial days don't count, and nothing is estimated until the data is good enough. If the person opts in, the daily budget follows the measure by at most 100 kcal a week.
+**Adaptive energy.** Once there are enough complete days and weigh-ins, `packages/shared/src/expenditure.ts` measures what the person really burns: average logged intake minus the energy of the weight trend (a Theil–Sen line, so a water spike barely moves it), over the last 8 weeks (at least 14 days; 4 to 6 weeks after a break in the notes). Partial days don't count, and nothing is estimated until the data is good enough. If the person opts in, the daily budget follows the measure by at most 100 kcal a week.
 
 **Meals.** `POST /api/meals` with a photo and/or text runs one vision call with structured output (`ai/prompts.ts`, `ai/shared.ts`, then `ai/claude.ts` or `ai/openai.ts`). The prompt asks for edible grams and nutrients **per 100 g as served** from reference tables, with explicit rules for added vs total sugars and hidden fats. The server then:
 

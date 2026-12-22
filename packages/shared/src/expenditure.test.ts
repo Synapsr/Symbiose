@@ -79,6 +79,24 @@ describe('expenditure from the weight trend', () => {
     expect(Math.abs(fitWeightTrend(points)!.slope * KCAL_PER_KG)).toBeLessThan(40);
   });
 
+  it('stays steady while water comes and goes over weeks', () => {
+    // A stable 80 kg, with most of a kilogram of water that takes four weeks to come and go.
+    const swing = (days: number) => {
+      const estimates = Array.from({ length: 28 }, (_, shift) => run({ days, intake: () => 2300, weight: (i) => 80 + 0.7 * Math.sin(((i + shift) / 28) * 2 * Math.PI) }).estimate!);
+      return Math.max(...estimates) - Math.min(...estimates);
+    };
+    expect(swing(56)).toBeLessThan(300);
+    expect(swing(28)).toBeGreaterThan(3 * swing(56));
+  });
+
+  it('starts from the last weeks when a break leaves holes in the long window', () => {
+    const resumed = run({ days: 56, intake: (i) => (i < 2 || (i >= 14 && i < 25) || i >= 36 ? 2300 : null), weight: () => 80 });
+    expect(resumed.window.days).toBe(42);
+    expect(resumed.estimate).toBe(2300);
+    // Back for 18 days after a long pause.
+    expect(run({ days: 56, intake: (i) => (i < 1 || i >= 38 ? 2300 : null), weight: () => 80 }).window.days).toBe(18);
+  });
+
   it('ignores partly logged days instead of reading them as eating less', () => {
     // Every third day only breakfast was noted; the scale says intake matched expenditure.
     const result = run({ intake: (i) => (i % 3 === 0 ? 450 : 2300), weight: () => 80 });
