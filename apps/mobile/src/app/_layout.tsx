@@ -15,6 +15,7 @@ import { ToastHost } from '@/components/ui/toast';
 import { deviceLocale, LocaleContext } from '@/i18n';
 import { setErrorContext } from '@/lib/error-texts';
 import { useSignedOutSync } from '@/lib/glance';
+import { IpadWindowInsets } from '@/lib/ipad-window';
 import { SessionProvider, useSession } from '@/lib/session';
 import { useSettings } from '@/lib/stores';
 import { useAiSettings } from '@/local/ai-settings';
@@ -107,64 +108,66 @@ function App({ signedIn, onboarded, locale }: { signedIn: boolean; onboarded: bo
 
   return (
     <LocaleContext.Provider value={locale}>
-      <ThemeProvider value={{ ...base, colors: { ...base.colors, background: colors.bg, card: colors.surface, text: colors.text, primary: colors.accent } }}>
-        <StatusBar style="auto" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-          <Stack.Protected guard={!signedIn} redirectTo={onboarded ? '/' : '/onboarding'}>
-            <Stack.Screen name="welcome" />
-          </Stack.Protected>
+      <IpadWindowInsets>
+        <ThemeProvider value={{ ...base, colors: { ...base.colors, background: colors.bg, card: colors.surface, text: colors.text, primary: colors.accent } }}>
+          <StatusBar style="auto" />
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+            <Stack.Protected guard={!signedIn} redirectTo={onboarded ? '/' : '/onboarding'}>
+              <Stack.Screen name="welcome" />
+            </Stack.Protected>
 
-          {/* A server: from the welcome screen, or from Me to move this phone's data there. */}
-          <Stack.Screen name="server" options={signedIn ? { presentation: 'modal' } : undefined} />
-          <Stack.Screen name="scan-server" options={{ presentation: 'modal' }} />
-          {/* Development builds: symbiose://dev-check runs the API on this phone and shows each check. */}
-          <Stack.Screen name="dev-check" />
-          {/* « Sources »: where the health figures come from, from anywhere, the onboarding's plan included. */}
-          <Stack.Screen name="references" options={{ presentation: 'modal' }} />
+            {/* A server: from the welcome screen, or from Me to move this phone's data there. */}
+            <Stack.Screen name="server" options={signedIn ? { presentation: 'modal' } : undefined} />
+            <Stack.Screen name="scan-server" options={{ presentation: 'modal' }} />
+            {/* Development builds: symbiose://dev-check runs the API on this phone and shows each check. */}
+            <Stack.Screen name="dev-check" />
+            {/* « Sources »: where the health figures come from, from anywhere, the onboarding's plan included. */}
+            <Stack.Screen name="references" options={{ presentation: 'modal' }} />
 
-          {/* Choosing the AI: from the onboarding and from Me. */}
-          <Stack.Protected guard={signedIn} redirectTo="/welcome">
-            <Stack.Screen name="ai-setup" options={{ presentation: 'modal' }} />
-          </Stack.Protected>
+            {/* Choosing the AI: from the onboarding and from Me. */}
+            <Stack.Protected guard={signedIn} redirectTo="/welcome">
+              <Stack.Screen name="ai-setup" options={{ presentation: 'modal' }} />
+            </Stack.Protected>
 
-          <Stack.Protected guard={signedIn && !onboarded} redirectTo={signedIn ? '/' : '/welcome'}>
-            <Stack.Screen name="onboarding" />
-          </Stack.Protected>
+            <Stack.Protected guard={signedIn && !onboarded} redirectTo={signedIn ? '/' : '/welcome'}>
+              <Stack.Screen name="onboarding" />
+            </Stack.Protected>
 
-          <Stack.Protected guard={signedIn && onboarded} redirectTo={signedIn ? '/onboarding' : '/welcome'}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="capture" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
-            <Stack.Screen name="meal/[id]" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="goals" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="profile" options={{ presentation: 'modal' }} />
-            <Stack.Screen
-              name="craving"
-              options={{ presentation: 'formSheet', sheetAllowedDetents: [0.8, 1], sheetGrabberVisible: true, sheetCornerRadius: 28 }}
-            />
-            <Stack.Screen
-              name="workout"
-              options={{ presentation: 'formSheet', sheetAllowedDetents: [0.85, 1], sheetGrabberVisible: true, sheetCornerRadius: 28 }}
-            />
-            <Stack.Screen name="log" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.85, 1], sheetGrabberVisible: true, sheetCornerRadius: 28 }} />
-            <Stack.Screen name="hero-rings" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.85, 1], sheetGrabberVisible: true, sheetCornerRadius: 28 }} />
-            <Stack.Screen name="journal" options={{ presentation: 'modal' }} />
-            {/* « Ta progression », from the flame; the flame growing and a milestone, celebrated full screen (a milestone also shown again from there). */}
-            <Stack.Screen name="progress" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="streak" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
-            <Stack.Screen name="milestone" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
-            {/* « Ta rétro »: the story of a milestone or of the last 15 days, from Today, the milestone or « Ta progression ». */}
-            <Stack.Screen name="recap" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
-            {/* « Poids », from its row in Tendances: the trend, its chart and every weigh-in. */}
-            <Stack.Screen name="weight" options={{ presentation: 'modal' }} />
-            {/* « Rapport PDF », from Tendances: a period, the parts to include, then the share sheet. */}
-            <Stack.Screen name="report" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="coach-settings" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="admin" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="note" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.9, 1], sheetGrabberVisible: true, sheetCornerRadius: 28 }} />
-          </Stack.Protected>
-        </Stack>
-        <ToastHost />
-      </ThemeProvider>
+            <Stack.Protected guard={signedIn && onboarded} redirectTo={signedIn ? '/onboarding' : '/welcome'}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="capture" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+              <Stack.Screen name="meal/[id]" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="goals" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="profile" options={{ presentation: 'modal' }} />
+              <Stack.Screen
+                name="craving"
+                options={{ presentation: 'formSheet', sheetAllowedDetents: [0.8, 1], sheetGrabberVisible: true, sheetCornerRadius: 28 }}
+              />
+              <Stack.Screen
+                name="workout"
+                options={{ presentation: 'formSheet', sheetAllowedDetents: [0.85, 1], sheetGrabberVisible: true, sheetCornerRadius: 28 }}
+              />
+              <Stack.Screen name="log" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.85, 1], sheetGrabberVisible: true, sheetCornerRadius: 28 }} />
+              <Stack.Screen name="hero-rings" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.85, 1], sheetGrabberVisible: true, sheetCornerRadius: 28 }} />
+              <Stack.Screen name="journal" options={{ presentation: 'modal' }} />
+              {/* « Ta progression », from the flame; the flame growing and a milestone, celebrated full screen (a milestone also shown again from there). */}
+              <Stack.Screen name="progress" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="streak" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+              <Stack.Screen name="milestone" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+              {/* « Ta rétro »: the story of a milestone or of the last 15 days, from Today, the milestone or « Ta progression ». */}
+              <Stack.Screen name="recap" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+              {/* « Poids », from its row in Tendances: the trend, its chart and every weigh-in. */}
+              <Stack.Screen name="weight" options={{ presentation: 'modal' }} />
+              {/* « Rapport PDF », from Tendances: a period, the parts to include, then the share sheet. */}
+              <Stack.Screen name="report" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="coach-settings" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="admin" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="note" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.9, 1], sheetGrabberVisible: true, sheetCornerRadius: 28 }} />
+            </Stack.Protected>
+          </Stack>
+          <ToastHost />
+        </ThemeProvider>
+      </IpadWindowInsets>
     </LocaleContext.Provider>
   );
 }

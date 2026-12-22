@@ -35,7 +35,7 @@ export default function ServerScreen() {
   const { t } = useI18n();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { signIn, onPhone } = useSession();
+  const { signIn } = useSession();
   const showToast = useToast((s) => s.show);
   // From Me, on a phone without a server: this phone's data goes to the account signed in to.
   const moving = useLocalSearchParams<{ move?: string }>().move === '1';
@@ -107,8 +107,9 @@ export default function ServerScreen() {
       haptics.success();
       // The notice above was read before signing in.
       useSettings.getState().set({ aiNoticeFor: url });
-      // Opened over the onboarding of this phone, which the account replaces: nothing to come back to.
-      if (onPhone) dismiss();
+      // Leave this screen first: signing in changes what is under it (the welcome screen or this phone's onboarding
+      // give way to the app), and it would stay on top, empty, as if the sign-in had failed.
+      if (router.canGoBack()) router.back();
       await signIn({ serverUrl: url, token: res.token }, res.user);
     } catch (e) {
       haptics.warning();
