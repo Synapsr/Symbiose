@@ -211,6 +211,8 @@ export const en: Record<TranslationKey, string> = {
   'detail.goal': 'goal',
   'detail.addItem': 'Add a food',
   'detail.grams': 'g',
+  'detail.less': 'Less',
+  'detail.more': 'More',
 
   'craving.title': 'A craving?',
   'craving.subtitle': 'Noted. We’ll ride it out together, guilt-free.',

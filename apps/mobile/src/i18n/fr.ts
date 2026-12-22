@@ -219,6 +219,8 @@ export const fr = {
   'detail.goal': 'ton objectif',
   'detail.addItem': 'Ajouter un aliment',
   'detail.grams': 'g',
+  'detail.less': 'Moins',
+  'detail.more': 'Plus',
 
   // Craving
   'craving.title': 'Une envie ?',
