@@ -51,10 +51,12 @@ export function useMealDraft(meal: Meal) {
   const flush = useCallback((): Promise<boolean> => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
-    const patch = waiting.current;
-    if (!Object.keys(patch).length) return queue.current;
-    waiting.current = {};
+    if (!Object.keys(waiting.current).length) return queue.current;
     queue.current = queue.current.then(async () => {
+      // Taken when its turn comes: what the save before couldn't send goes with it, under the newer changes.
+      const patch = waiting.current;
+      if (!Object.keys(patch).length) return true;
+      waiting.current = {};
       setSaving((n) => n + 1);
       try {
         // Over the foods the meal has by now: another answer may have landed first.

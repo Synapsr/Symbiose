@@ -8,15 +8,19 @@ import { Fonts, useTheme } from '@/theme';
 
 const TITLE = { fontSize: 26, lineHeight: 33, letterSpacing: -0.6 } as const;
 
-/** The meal's name. A tap turns it into a field, for the day the AI calls a gratin « Plat au fromage ». */
-export function MealTitle({ title, onChange }: { title: string; onChange: (title: string) => void }) {
+/**
+ * The meal's name. A tap turns it into a field, for the day the AI calls a
+ * gratin « Plat au fromage ». `locked` while a correction is on its way: its
+ * answer names the meal too.
+ */
+export function MealTitle({ title, locked, onChange }: { title: string; locked: boolean; onChange: (title: string) => void }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const [text, setText] = useState<string | null>(null);
 
   if (text === null) {
     return (
-      <Pressy onPress={() => setText(title)} accessibilityRole="button" accessibilityLabel={title} accessibilityHint={t('detail.renameHint')} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+      <Pressy onPress={() => setText(title)} disabled={locked} accessibilityRole="button" accessibilityLabel={title} accessibilityHint={t('detail.renameHint')} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
         <Txt variant="title" style={[TITLE, { flexShrink: 1 }]}>
           {title}
         </Txt>

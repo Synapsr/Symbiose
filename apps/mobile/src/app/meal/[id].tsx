@@ -215,7 +215,7 @@ function MealEditor({ stored }: { stored: Meal }) {
 
         <View style={{ paddingHorizontal: Space.lg, gap: Space.lg, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
           <View style={{ gap: Space.sm, marginTop: Space.lg }}>
-            <MealTitle title={meal.title} onChange={(title) => change({ title })} />
+            <MealTitle title={meal.title} locked={busy} onChange={(title) => change({ title })} />
             <MealWhen meal={meal} onChange={change} busy={busy || saving || split.isPending ? <ActivityIndicator /> : null} />
             {courses.length === 1 && courses[0]!.basedOn ? <BasedOn basedOn={courses[0]!.basedOn} mealDate={meal.localDate} /> : null}
           </View>
