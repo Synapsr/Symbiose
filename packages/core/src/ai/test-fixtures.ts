@@ -48,7 +48,7 @@ export const mealOutput = {
   title: 'Pâtes carbonara',
   mealType: 'lunch',
   courses: [],
-  items: [{ name: 'Pâtes carbonara', emoji: '🍝', portion: '1 assiette', grams: 320, confidence: 0.7, per100g: nutrients(190), course: 1 }],
+  items: [{ name: 'Pâtes carbonara', emoji: '🍝', portion: '1 assiette', grams: 320, confidence: 0.7, per100g: { ...nutrients(190), alcohol: 0 }, course: 1 }],
   verdict: 'ok',
   headline: 'Assez riche, pense aux légumes ce soir.',
   tips: ['Ajoute une salade.'],

@@ -1,4 +1,5 @@
 import {
+  availableCarbs,
   COURSE_WINDOW,
   courseTarget,
   CreateMealInputSchema,
@@ -84,7 +85,7 @@ export function itemsFromAnalysis(analysis: MealAnalysis, courseFor?: (course: n
       emoji: [...(item.emoji ?? '')].slice(0, 2).join(''),
       portion: (item.portion ?? '').slice(0, 60),
       grams: Math.round(clamp(item.grams, 0, 5000)),
-      per100g: sanitizePer100g(item.per100g),
+      per100g: sanitizePer100g({ ...item.per100g, carbs: availableCarbs(item.per100g, item.per100g) }, item.per100g),
       source: 'ai' as const,
       confidence: Math.round(clamp(item.confidence, 0, 1) * 100) / 100,
       brand: null,

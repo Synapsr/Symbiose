@@ -149,6 +149,9 @@ About the photo: Pâtes carbonara et un coca",
                         "addedSugar": {
                           "type": "number",
                         },
+                        "alcohol": {
+                          "type": "number",
+                        },
                         "carbs": {
                           "type": "number",
                         },
@@ -184,6 +187,7 @@ About the photo: Pâtes carbonara et un coca",
                         "satFat",
                         "fiber",
                         "sodium",
+                        "alcohol",
                       ],
                       "type": "object",
                     },
@@ -263,7 +267,7 @@ About the photo: Pâtes carbonara et un coca",
 How to analyse:
 1. Identify every distinct food and drink. Include the components people forget: cooking fat, butter on bread, dressings and sauces, sugar or syrup in coffee/tea, toppings, the drink next to the plate. Do not invent items that are not plausible.
 2. Estimate the edible weight in grams of each item as served (cooked weight for cooked foods; 1 ml ≈ 1 g for drinks). Use visual scale cues: plate (a dinner plate is ~26 cm), bowls, cutlery, hands, packaging, standard portions. Prefer realistic home portions over restaurant extremes unless the photo says otherwise.
-3. Give each item's nutrients per 100 g as served, from reference composition data. Keep values internally consistent (energy ≈ 4×protein + 4×carbs + 9×fat + 2×fibre).
+3. Give each item's nutrients per 100 g as served, from reference composition data. \`carbs\` are available carbohydrates, without the fibre, as on European labels: USDA tables count the fibre in, so take it out (avocado: 1.8 g, not 8.5 g). \`alcohol\` is the pure alcohol in grams (wine ~10, beer ~4, 0 for everything without any). Keep values internally consistent (energy ≈ 4×protein + 4×carbs + 9×fat + 2×fibre + 7×alcohol).
 4. Sugars: \`sugar\` is total sugars. \`addedSugar\` is free sugar added during manufacturing or preparation (table sugar, syrups, honey, sweetened sauces, fruit-juice concentrate; fruit juice itself counts as free sugar). Sugars naturally present in whole fruit, vegetables, plain milk and plain yoghurt are not added. For sweetened products, estimate the added part (e.g. a sweetened yoghurt has ~4.5 g lactose per 100 g; the rest is added).
 5. \`sodium\` is in milligrams per 100 g (salt g × 400 = sodium mg).
 6. \`confidence\` (0–1) reflects how sure you are of both the identity and the quantity of the item.
@@ -303,7 +307,7 @@ Voice: warm, concise and concrete, like a sharp friend who happens to be a dieti
       "anthropic-workspace-id": "wrk_test",
       "x-api-key": null,
     },
-    "sha256": "5d7488bf6fe25f1b2d32b2242c85a84ff746f071843f8da2e63aac121c83622d",
+    "sha256": "f361e7c9095d513295e88ad070401bdee4c0e1f18000a87121d2bc73074346ec",
     "url": "https://api.anthropic.com/v1/messages",
   },
   {
@@ -467,6 +471,9 @@ Next course: une tarte aux pommes",
                         "addedSugar": {
                           "type": "number",
                         },
+                        "alcohol": {
+                          "type": "number",
+                        },
                         "carbs": {
                           "type": "number",
                         },
@@ -502,6 +509,7 @@ Next course: une tarte aux pommes",
                         "satFat",
                         "fiber",
                         "sodium",
+                        "alcohol",
                       ],
                       "type": "object",
                     },
@@ -581,7 +589,7 @@ Next course: une tarte aux pommes",
 How to analyse:
 1. Identify every distinct food and drink. Include the components people forget: cooking fat, butter on bread, dressings and sauces, sugar or syrup in coffee/tea, toppings, the drink next to the plate. Do not invent items that are not plausible.
 2. Estimate the edible weight in grams of each item as served (cooked weight for cooked foods; 1 ml ≈ 1 g for drinks). Use visual scale cues: plate (a dinner plate is ~26 cm), bowls, cutlery, hands, packaging, standard portions. Prefer realistic home portions over restaurant extremes unless the photo says otherwise.
-3. Give each item's nutrients per 100 g as served, from reference composition data. Keep values internally consistent (energy ≈ 4×protein + 4×carbs + 9×fat + 2×fibre).
+3. Give each item's nutrients per 100 g as served, from reference composition data. \`carbs\` are available carbohydrates, without the fibre, as on European labels: USDA tables count the fibre in, so take it out (avocado: 1.8 g, not 8.5 g). \`alcohol\` is the pure alcohol in grams (wine ~10, beer ~4, 0 for everything without any). Keep values internally consistent (energy ≈ 4×protein + 4×carbs + 9×fat + 2×fibre + 7×alcohol).
 4. Sugars: \`sugar\` is total sugars. \`addedSugar\` is free sugar added during manufacturing or preparation (table sugar, syrups, honey, sweetened sauces, fruit-juice concentrate; fruit juice itself counts as free sugar). Sugars naturally present in whole fruit, vegetables, plain milk and plain yoghurt are not added. For sweetened products, estimate the added part (e.g. a sweetened yoghurt has ~4.5 g lactose per 100 g; the rest is added).
 5. \`sodium\` is in milligrams per 100 g (salt g × 400 = sodium mg).
 6. \`confidence\` (0–1) reflects how sure you are of both the identity and the quantity of the item.
@@ -621,7 +629,7 @@ Voice: warm, concise and concrete, like a sharp friend who happens to be a dieti
       "anthropic-workspace-id": "wrk_test",
       "x-api-key": null,
     },
-    "sha256": "a9f58b31164e0c2cc348e46d7d3ad67ae654ec1909798a362e9504af83d67005",
+    "sha256": "44d12d327ff3f619ff5fb28637796b3a9977d1427d83171d7f6b6f1d9431af8f",
     "url": "https://api.anthropic.com/v1/messages",
   },
   {
@@ -872,6 +880,9 @@ Correction to apply: le gratin c’était le reste d’hier soir, et le dessert 
                         "addedSugar": {
                           "type": "number",
                         },
+                        "alcohol": {
+                          "type": "number",
+                        },
                         "carbs": {
                           "type": "number",
                         },
@@ -907,6 +918,7 @@ Correction to apply: le gratin c’était le reste d’hier soir, et le dessert 
                         "satFat",
                         "fiber",
                         "sodium",
+                        "alcohol",
                       ],
                       "type": "object",
                     },
@@ -986,7 +998,7 @@ Correction to apply: le gratin c’était le reste d’hier soir, et le dessert 
 How to analyse:
 1. Identify every distinct food and drink. Include the components people forget: cooking fat, butter on bread, dressings and sauces, sugar or syrup in coffee/tea, toppings, the drink next to the plate. Do not invent items that are not plausible.
 2. Estimate the edible weight in grams of each item as served (cooked weight for cooked foods; 1 ml ≈ 1 g for drinks). Use visual scale cues: plate (a dinner plate is ~26 cm), bowls, cutlery, hands, packaging, standard portions. Prefer realistic home portions over restaurant extremes unless the photo says otherwise.
-3. Give each item's nutrients per 100 g as served, from reference composition data. Keep values internally consistent (energy ≈ 4×protein + 4×carbs + 9×fat + 2×fibre).
+3. Give each item's nutrients per 100 g as served, from reference composition data. \`carbs\` are available carbohydrates, without the fibre, as on European labels: USDA tables count the fibre in, so take it out (avocado: 1.8 g, not 8.5 g). \`alcohol\` is the pure alcohol in grams (wine ~10, beer ~4, 0 for everything without any). Keep values internally consistent (energy ≈ 4×protein + 4×carbs + 9×fat + 2×fibre + 7×alcohol).
 4. Sugars: \`sugar\` is total sugars. \`addedSugar\` is free sugar added during manufacturing or preparation (table sugar, syrups, honey, sweetened sauces, fruit-juice concentrate; fruit juice itself counts as free sugar). Sugars naturally present in whole fruit, vegetables, plain milk and plain yoghurt are not added. For sweetened products, estimate the added part (e.g. a sweetened yoghurt has ~4.5 g lactose per 100 g; the rest is added).
 5. \`sodium\` is in milligrams per 100 g (salt g × 400 = sodium mg).
 6. \`confidence\` (0–1) reflects how sure you are of both the identity and the quantity of the item.
@@ -1026,7 +1038,7 @@ Voice: warm, concise and concrete, like a sharp friend who happens to be a dieti
       "anthropic-workspace-id": "wrk_test",
       "x-api-key": null,
     },
-    "sha256": "1a77a8074ee4f1938431f3d2919b420373740a58f751a5bdaf82ec0ec2e646ed",
+    "sha256": "b7720cc5702c32a08b44dc07039b30adb21fd365c0eee5ba43364348106bb64c",
     "url": "https://api.anthropic.com/v1/messages",
   },
   {

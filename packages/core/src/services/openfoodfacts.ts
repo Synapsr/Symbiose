@@ -35,17 +35,24 @@ export function productToItem(code: string, product: OffProduct, locale: 'fr' | 
   const addedSugar = num(n['added-sugars_100g']) ?? (ADDED_SUGAR_PATTERN.test(ingredients) ? sugar : 0);
   const sodiumG = num(n['sodium_100g']) ?? (num(n['salt_100g']) !== undefined ? num(n['salt_100g'])! / 2.5 : 0);
 
-  const per100g = sanitizePer100g({
-    kcal,
-    protein: num(n['proteins_100g']) ?? 0,
-    carbs: num(n['carbohydrates_100g']) ?? 0,
-    sugar,
-    addedSugar,
-    fat: num(n['fat_100g']) ?? 0,
-    satFat: num(n['saturated-fat_100g']) ?? 0,
-    fiber: num(n['fiber_100g']) ?? 0,
-    sodium: sodiumG * 1000,
-  });
+  const per100g = sanitizePer100g(
+    {
+      kcal,
+      protein: num(n['proteins_100g']) ?? 0,
+      carbs: num(n['carbohydrates_100g']) ?? 0,
+      sugar,
+      addedSugar,
+      fat: num(n['fat_100g']) ?? 0,
+      satFat: num(n['saturated-fat_100g']) ?? 0,
+      fiber: num(n['fiber_100g']) ?? 0,
+      sodium: sodiumG * 1000,
+    },
+    {
+      // In % of the volume there: 0.789 g per ml.
+      alcohol: (num(n['alcohol_100g']) ?? 0) * 0.789,
+      polyols: num(n['polyols_100g']) ?? num(n['erythritol_100g']),
+    },
+  );
 
   const name =
     (locale === 'fr' ? product.product_name_fr : product.product_name_en) ||

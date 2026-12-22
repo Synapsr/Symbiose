@@ -42,6 +42,7 @@ const NutrientsOut = z.object({
   satFat: z.number(),
   fiber: z.number(),
   sodium: z.number(),
+  alcohol: z.number(),
 });
 
 const MealTypeOut = z.enum(['breakfast', 'lunch', 'dinner', 'snack']);

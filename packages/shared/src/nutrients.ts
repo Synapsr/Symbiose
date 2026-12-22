@@ -123,13 +123,22 @@ export function scaleNutrients(per100g: Nutrients, grams: number): Nutrients {
   return out;
 }
 
+/** What a food's energy also comes from, in g per 100 g. Not tracked, but without it a glass of wine would lose most of its calories. */
+export interface OtherEnergy {
+  /** Pure alcohol: 7 kcal per g. */
+  alcohol?: number;
+  /** Sweeteners counted in the carbs of a label: 2.4 kcal per g at most, none for erythritol. */
+  polyols?: number;
+}
+
 /**
  * Clamp nutrient values into physically possible ranges and enforce the
  * hierarchy between related values (added sugar ⊂ sugar ⊂ carbs, saturated ⊂ fat).
  * Also reconciles energy with the Atwater factors when the provided kcal is
- * clearly inconsistent with the macros (common with estimated data).
+ * clearly inconsistent with the macros (common with estimated data), alcohol
+ * and sweeteners counted when they are known.
  */
-export function sanitizePer100g(input: Partial<Nutrients>): Nutrients {
+export function sanitizePer100g(input: Partial<Nutrients>, other: OtherEnergy = {}): Nutrients {
   const out = zeroNutrients();
   for (const key of NUTRIENT_KEYS) {
     const raw = Number(input[key] ?? 0);
@@ -149,11 +158,29 @@ export function sanitizePer100g(input: Partial<Nutrients>): Nutrients {
   out.addedSugar = Math.min(out.addedSugar, out.sugar);
   out.satFat = Math.min(out.satFat, out.fat);
 
-  const atwater = atwaterKcal(out);
-  if (atwater > 20 && Math.abs(out.kcal - atwater) / atwater > 0.35) {
-    out.kcal = atwater;
+  const grams = (value: number | undefined, max: number) => Math.min(Math.max(Number.isFinite(value) ? value! : 0, 0), max);
+  const polyols = grams(other.polyols, out.carbs);
+  const energy = atwaterKcal(out) + 7 * grams(other.alcohol, 100) - 1.6 * polyols;
+  const least = energy - 2.4 * polyols;
+  if (energy > 20 && (out.kcal > energy * 1.35 || out.kcal < least * 0.65)) {
+    out.kcal = energy;
   }
   return out;
+}
+
+/**
+ * Estimated carbs, without their fibre: what European labels, the targets and
+ * the guide per meal count. American tables leave the fibre in (8.5 g for 100 g
+ * of avocado, which has 1.8), and it shows in the energy: it falls short of
+ * these carbs by the 4 kcal of each gram of fibre.
+ */
+export function availableCarbs(n: Pick<Nutrients, 'kcal' | 'protein' | 'carbs' | 'sugar' | 'fat' | 'fiber'>, other: OtherEnergy = {}): number {
+  if (n.fiber < 1 || n.carbs < n.fiber || n.kcal <= 0) return n.carbs;
+  const missing = atwaterKcal(n) + 7 * (other.alcohol ?? 0) - n.kcal;
+  const share = missing / (4 * n.fiber);
+  // Under 8 % of the energy, or far from the fibre's share, it is only rounding or something else.
+  if (missing < n.kcal * 0.08 || share < 0.6 || share > 1.6) return n.carbs;
+  return Math.max(n.carbs - n.fiber, Math.min(n.sugar, n.carbs));
 }
 
 /** Energy computed from macros (4/4/9 kcal per g, 2 kcal per g of fiber). */

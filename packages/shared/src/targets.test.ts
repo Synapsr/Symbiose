@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { addDays, dateRange, localHour, mealTypeForHour, startOfWeek, toLocalDateTime } from './dates';
 import { mealTotals } from './meals';
-import { sanitizePer100g, scaleNutrients, zeroNutrients } from './nutrients';
+import { availableCarbs, sanitizePer100g, scaleNutrients, zeroNutrients } from './nutrients';
 import type { GoalPlan, Profile } from './schemas';
 import { bmrMifflin, computeEnergy, computeTargets, mealFlags, progressFor } from './targets';
 
@@ -112,6 +112,31 @@ describe('nutrients', () => {
   it('reconciles energy with macros when wildly inconsistent', () => {
     const clean = sanitizePer100g({ kcal: 900, protein: 10, carbs: 10, fat: 1 });
     expect(clean.kcal).toBe(89);
+  });
+
+  it('keeps the energy that comes from alcohol or a sweetener', () => {
+    const wine = { kcal: 160, carbs: 14, sugar: 13 };
+    expect(sanitizePer100g(wine).kcal).toBe(56);
+    expect(sanitizePer100g(wine, { alcohol: 15 }).kcal).toBe(160);
+    // The alcohol doesn't excuse any number.
+    expect(sanitizePer100g({ ...wine, kcal: 700 }, { alcohol: 15 }).kcal).toBe(161);
+    expect(sanitizePer100g({ kcal: 0, carbs: 100 }, { polyols: 100 }).kcal).toBe(0);
+    expect(sanitizePer100g({ kcal: 235, carbs: 97 }, { polyols: 97 }).kcal).toBe(235);
+    expect(sanitizePer100g({ kcal: 230, carbs: 97 }).kcal).toBe(388);
+  });
+
+  it('takes the fibre out of carbs that count it, and leaves the others', () => {
+    const food = (kcal: number, protein: number, carbs: number, sugar: number, fat: number, fiber: number) => ({ kcal, protein, carbs, sugar, fat, fiber });
+    // As American tables give them.
+    expect(availableCarbs(food(160, 2, 8.5, 0.7, 14.7, 6.7))).toBeCloseTo(1.8);
+    expect(availableCarbs(food(121, 11.9, 8.9, 2.2, 5.2, 5.2))).toBeCloseTo(3.7);
+    // Never under the sugar they hold.
+    expect(availableCarbs(food(60, 0.8, 15, 13.7, 0.4, 1.6))).toBe(13.7);
+    // As European ones do: avocado, wholemeal bread, chickpeas, an apple.
+    expect(availableCarbs(food(160, 2, 1.8, 0.7, 14.7, 6.7))).toBe(1.8);
+    expect(availableCarbs(food(247, 9, 43, 4, 2.5, 7))).toBe(43);
+    expect(availableCarbs(food(139, 8.3, 17.7, 1, 2.6, 7.4))).toBe(17.7);
+    expect(availableCarbs(food(53, 0.3, 11.6, 10.4, 0.2, 2.4))).toBe(11.6);
   });
 
   it('totals a meal', () => {
