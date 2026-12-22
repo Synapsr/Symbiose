@@ -297,7 +297,11 @@ export function useMealLogger() {
                 onPress: () => router.push({ pathname: '/meal/[id]', params: { id: copy.id } }),
                 ...(single ? { action: { label: t('courses.separate'), onPress: () => void separate(copy, added) } } : null),
               }
-            : { message: `${t('detail.relogged')} · ${copy.title}` },
+            : {
+                message: `${t('detail.relogged')} · ${copy.title}`,
+                onPress: () => router.push({ pathname: '/meal/[id]', params: { id: copy.id } }),
+                action: { label: t('today.undo'), onPress: () => void api.deleteMeal(copy.id).then(() => refresh(copy)) },
+              },
         );
         return copy;
       } catch (error) {
