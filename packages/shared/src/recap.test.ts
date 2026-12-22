@@ -140,4 +140,9 @@ describe('buildRecap', () => {
     expect(new Set(recap.photos).size).toBe(9);
     expect(recap).toMatchObject({ cravingsResisted: 4, activity: { sessions: 2, minutes: 75 }, waterMl: 18_250 });
   });
+
+  it('shows a photo once, however many times its meal was logged again', () => {
+    const recap = buildRecap(input({ meals: ['p1', 'p2', 'p1', 'p1', 'p3'].map((id, i) => meal(day(i + 1), '12:00', 'lunch', 'Plat', ['Riz'], id)) }));
+    expect(recap.photos).toEqual(['p1', 'p2', 'p3']);
+  });
 });

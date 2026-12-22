@@ -128,7 +128,8 @@ export function buildRecap({ ref, meals, insights, cravingsResisted, workouts, w
     cravingsResisted,
     activity: workouts.length ? { sessions: workouts.length, minutes } : null,
     waterMl: waterMl > 0 ? Math.round(waterMl) : null,
-    photos: spread(newestFirst.flatMap(mealPhotos).reverse(), PHOTOS),
+    // A meal logged again keeps the photo of the first one: it is in the album once.
+    photos: spread([...new Set(newestFirst.flatMap(mealPhotos).reverse())], PHOTOS),
   };
 }
 
