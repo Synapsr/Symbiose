@@ -152,6 +152,8 @@ function App({ signedIn, onboarded, locale }: { signedIn: boolean; onboarded: bo
             <Stack.Screen name="progress" options={{ presentation: 'modal' }} />
             <Stack.Screen name="streak" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
             <Stack.Screen name="milestone" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+            {/* « Ta rétro »: the story of a milestone or of the last 15 days, from Today, the milestone or « Ta progression ». */}
+            <Stack.Screen name="recap" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
             {/* « Poids », from its row in Tendances: the trend, its chart and every weigh-in. */}
             <Stack.Screen name="weight" options={{ presentation: 'modal' }} />
             {/* « Rapport PDF », from Tendances: a period, the parts to include, then the share sheet. */}

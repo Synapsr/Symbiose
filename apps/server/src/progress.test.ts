@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { addDays, toLocalDate, type AuthResponse, type DaySummary, type FoodItemInput, type GoalPlan, type GoalsResponse, type InsightsResponse, type Profile, type User, type WeeklyReview, type WeeklyReviewState } from '@symbiose/shared';
+import { addDays, toLocalDate, type AuthResponse, type DaySummary, type FoodItemInput, type GoalPlan, type GoalsResponse, type InsightsResponse, type Profile, type ProgressSummary, type Recap, type User, type WeeklyReview, type WeeklyReviewState } from '@symbiose/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createDisabledAi } from '@symbiose/core/ai/claude';
@@ -318,5 +318,45 @@ describe('a drinks goal chosen by hand', () => {
     await request('PUT', '/api/me/profile', { ...profile, waterGoalMl: null });
     expect(await goal()).toBe(2000);
     expect((await request('PUT', '/api/me/profile', { ...profile, waterGoalMl: 200 })).status).toBe(400);
+  });
+});
+
+describe('the recaps', () => {
+  const app = makeApp({ ...createDisabledAi(), enabled: true, model: 'fake' });
+  const { request: call, register } = client(app);
+  let token = '';
+  const request = <T,>(method: string, path: string, body?: unknown) => call<T>(method, path, token, body);
+  const skyr: FoodItemInput = { ...cookie, id: 'skyr', name: 'Skyr', emoji: '🥣', grams: 150, per100g: { ...cookie.per100g, kcal: 60, addedSugar: 0, sugar: 4 } };
+
+  beforeAll(async () => {
+    token = await register('recap@example.com');
+    await request('PUT', '/api/me/profile', { ...profile, trackHydration: true });
+    await request('PUT', '/api/goals', { plan: sugarPlan });
+    // 15 days in a row, today included.
+    for (let i = 14; i >= 0; i--) {
+      const date = addDays(today, -i);
+      await request('POST', '/api/meals', { eatenAt: at(date, '08:10'), localDate: date, items: [skyr], title: 'Skyr' });
+      if (i % 5 === 0) await request('POST', '/api/meals', { eatenAt: at(date, '16:00'), localDate: date, items: [cookie], title: 'Cookie' });
+    }
+    await request('POST', '/api/cravings', { at: at(today, '17:00'), localDate: today, what: 'Chocolat', intensity: 3, outcome: 'resisted' });
+  });
+
+  it('are listed with the progress, and tell the days they cover', async () => {
+    const progress = (await request<ProgressSummary>('GET', `/api/progress?today=${today}`)).body;
+    // The 15th day logged comes right after « 14 days in a row », which told the same days.
+    expect(progress.recaps?.map((r) => r.id)).toEqual(['streak.14', 'days.10', 'streak.7']);
+
+    const recap = (await request<Recap>('GET', `/api/recaps/streak.14?today=${today}`)).body;
+    expect(recap).toMatchObject({ id: 'streak.14', from: addDays(today, -14), to: addDays(today, -1), days: 14, meals: 16, foods: 2, cravingsResisted: 0 });
+    expect(recap.topFoods[0]).toEqual({ name: 'Skyr', emoji: '🥣', count: 14 });
+    expect(recap.rhythm).toMatchObject({ peakHour: 8, regular: { mealType: 'breakfast', time: '08:10' } });
+    expect(recap.strength).toEqual({ nutrient: 'addedSugar', kind: 'max', days: 14, logged: 14 });
+  });
+
+  it('answers 404 for a recap that isn’t ready, or someone else’s', async () => {
+    expect((await request('GET', `/api/recaps/days.50?today=${today}`)).status).toBe(404);
+    expect((await request('GET', '/api/recaps/nope')).status).toBe(404);
+    const other = await register('other@example.com');
+    expect((await call('GET', `/api/recaps/streak.14?today=${today}`, other)).status).toBe(404);
   });
 });

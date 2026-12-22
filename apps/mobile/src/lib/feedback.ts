@@ -168,6 +168,9 @@ export const feedback = {
       ...FANFARE_BEATS.glints.map((at): [number, () => unknown] => [at + 40, haptics.tap]),
     ]),
 
+  /** « Ta rétro » opens: the bloom, softer. */
+  recapOpened: () => moment('bloom', [[0, haptics.soft]], 0.7),
+
   /** « Sons » switched on: a taste of what they sound like. */
   preview: () => moment('chime', []),
 };

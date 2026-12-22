@@ -1,6 +1,6 @@
 import { MILESTONE_STEPS, type MilestoneFamily } from '@symbiose/shared';
-import { useLocalSearchParams } from 'expo-router';
-import { Share2, Sparkles } from 'lucide-react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Play, Share2, Sparkles } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, ZoomIn } from 'react-native-reanimated';
@@ -63,7 +63,8 @@ function Shine({ width, height }: { width: number; height: number }) {
  * line about what it means. With `celebrate`, it was just reached and it is
  * an event: the card flies in and lands on the full chord of the fanfare,
  * confetti in its colours, a halo, a band of light across it, a haptic on
- * every note. From « Ta progression », the same card, quietly.
+ * every note. From « Ta progression », the same card, quietly. When it covers
+ * enough days, it opens on their recap (`/recap`).
  */
 export default function MilestoneScreen() {
   const { id, celebrate } = useLocalSearchParams<{ id?: string; celebrate?: string }>();
@@ -105,6 +106,7 @@ export default function MilestoneScreen() {
   const title = plural(`milestone.title.${family}` as PluralKey, value);
   const unit = plural(`progress.unit.${family}` as PluralKey, value);
   const reachedAt = progress?.reached.find((m) => m.id === id)?.reachedAt ?? today;
+  const recap = progress?.recaps?.find((r) => r.id === id);
   const date = new Date(`${reachedAt}T12:00:00`).toLocaleDateString(locale === 'fr' ? 'fr-FR' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' });
   // The card takes what the screen leaves around the words and buttons.
   const cardWidth = Math.min(width - Space.xxxl * 2, (height - insets.top - insets.bottom - 370) * 0.8, 340);
@@ -175,8 +177,26 @@ export default function MilestoneScreen() {
       </Animated.View>
 
       <Animated.View entering={live ? FadeIn.delay(LAND + 520).duration(300) : undefined} style={{ alignSelf: 'stretch', alignItems: 'center', gap: Space.xs }}>
-        <Button title={t('milestone.share')} icon={<Share2 size={18} color={colors.onInverted} />} loading={sharing} onPress={() => void share()} style={{ alignSelf: 'stretch', maxWidth: 420 }} />
-        <Button title={t('milestone.continue')} variant="ghost" onPress={dismiss} style={{ alignSelf: 'stretch', maxWidth: 420 }} />
+        {recap ? (
+          <>
+            {/* In its place: closing the recap goes back to where the milestone was opened from. */}
+            <Button
+              title={t('recap.open')}
+              icon={<Play size={18} color={colors.onInverted} fill={colors.onInverted} />}
+              onPress={() => router.replace({ pathname: '/recap', params: { id: recap.id } })}
+              style={{ alignSelf: 'stretch', maxWidth: 420 }}
+            />
+            <Row gap={Space.xs} style={{ alignSelf: 'stretch', maxWidth: 420 }}>
+              <Button title={t('milestone.share')} variant="ghost" icon={<Share2 size={18} color={colors.text2} />} loading={sharing} onPress={() => void share()} style={{ flex: 1, paddingHorizontal: Space.md }} />
+              <Button title={t('milestone.continue')} variant="ghost" onPress={dismiss} style={{ flex: 1, paddingHorizontal: Space.md }} />
+            </Row>
+          </>
+        ) : (
+          <>
+            <Button title={t('milestone.share')} icon={<Share2 size={18} color={colors.onInverted} />} loading={sharing} onPress={() => void share()} style={{ alignSelf: 'stretch', maxWidth: 420 }} />
+            <Button title={t('milestone.continue')} variant="ghost" onPress={dismiss} style={{ alignSelf: 'stretch', maxWidth: 420 }} />
+          </>
+        )}
       </Animated.View>
     </View>
   );

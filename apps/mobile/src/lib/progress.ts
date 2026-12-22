@@ -1,4 +1,4 @@
-import { milestoneDue, type ProgressSummary } from '@symbiose/shared';
+import { milestoneDue, type ProgressSummary, type Recap } from '@symbiose/shared';
 import { useQuery } from '@tanstack/react-query';
 import { router, useIsFocused } from 'expo-router';
 import { useEffect } from 'react';
@@ -21,6 +21,13 @@ export function useProgress() {
   const today = useToday();
   const on = useSettings((s) => s.motivation);
   return useQuery<ProgressSummary>({ queryKey: ['progress', today], queryFn: () => api.progress(today), enabled: on, staleTime: 60_000 });
+}
+
+/** « Ta rétro »: one of the recaps `useProgress` lists. Under the same key, so whatever refreshes the progress refreshes it. */
+export function useRecap(id: string | undefined) {
+  const api = useApi();
+  const today = useToday();
+  return useQuery<Recap>({ queryKey: ['progress', today, 'recap', id], queryFn: () => api.recap(id!, today), enabled: Boolean(id), staleTime: 60_000 });
 }
 
 /** How long the moment waits after the action: the « noté » toast and its sound come first. */

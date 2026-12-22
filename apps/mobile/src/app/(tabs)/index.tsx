@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CoachLine } from '@/components/coach/coach-line';
 import { JournalRow } from '@/components/journal/journal-row';
+import { RecapInvite } from '@/components/recap/recap-invite';
 import { CravingRow, WorkoutRow } from '@/components/today/day-rows';
 import { EnergyCard, heroNutrient } from '@/components/today/energy-card';
 import { MealCard, PendingMealCard } from '@/components/today/meal-card';
@@ -194,6 +195,7 @@ export default function Today() {
                 {isToday ? <AiNotice waitingForAi={outbox.some((entry) => entry.waitingFor === 'ai')} /> : null}
                 {/* Day 1, or a new morning: the invitation comes right under the hero. */}
                 {empty && isToday ? <Invite date={date} /> : null}
+                {isToday ? <RecapInvite today={today} /> : null}
                 {isToday && data.date === today && !pending.length && !queued.length ? <UsualMeal today={today} meals={meals} /> : null}
                 <StatusRow day={data} />
               </>
