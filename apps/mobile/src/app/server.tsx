@@ -80,14 +80,10 @@ export default function ServerScreen() {
     };
   }, [typed]);
 
+  // What the probe found at the address as it is typed now; undefined until it has answered.
+  const found = probe && probe.typed === typed ? probe.found : undefined;
   const serverState: ServerState =
-    typed.length < 3
-      ? { status: 'idle' }
-      : probe?.typed !== typed
-        ? { status: 'checking' }
-        : probe.found
-          ? { status: 'ok', url: probe.found.url, info: probe.found.info }
-          : { status: 'error' };
+    typed.length < 3 ? { status: 'idle' } : found === undefined ? { status: 'checking' } : found ? { status: 'ok', url: found.url, info: found.info } : { status: 'error' };
 
   const submit = async () => {
     if (serverState.status !== 'ok') return;
