@@ -34,6 +34,7 @@ export function useConnectChatGpt() {
       haptics.warning();
       return setState(signedIn.reason === 'unavailable' ? { stage: 'unavailable' } : { stage: 'failed', message: signedIn.message });
     }
+    useAiSettings.setState({ signedIn: true });
     setState({ stage: 'checking' });
     const plan = await checkChatGptPlan();
     if (!plan.ok && plan.code === 'ai_not_eligible') {

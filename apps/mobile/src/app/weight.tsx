@@ -2,7 +2,7 @@ import { addDays, type WeightPoint } from '@symbiose/shared';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ChevronRight, Plus, Scale, X } from 'lucide-react-native';
 import { Fragment, useState } from 'react';
-import { ScrollView, View, type LayoutChangeEvent } from 'react-native';
+import { Platform, ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -55,7 +55,7 @@ export default function WeightScreen() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.bg }}
-      contentContainerStyle={{ padding: Space.lg, paddingTop: Space.xl, paddingBottom: insets.bottom + Space.xxxl, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
+      contentContainerStyle={{ padding: Space.lg, paddingTop: (Platform.OS === 'ios' ? 0 : insets.top) + Space.xl, paddingBottom: insets.bottom + Space.xxxl, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
       <Row style={{ justifyContent: 'space-between', paddingHorizontal: 4, marginBottom: Space.lg }}>
         <Txt variant="title">{t('weight.title')}</Txt>
         <IconButton label={t('common.close')} icon={<X size={20} color={colors.text} />} onPress={dismiss} />

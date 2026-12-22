@@ -37,6 +37,8 @@ interface AiSettingsState {
   loaded: boolean;
   choice: AiChoice | null;
   consent: AiConsent | null;
+  /** Signed in to ChatGPT since the app opened, whether or not its plan could be used: the account said who they are. */
+  signedIn: boolean;
   load: () => Promise<void>;
   /** Saves a new choice with the consent given for it; null disconnects. */
   save: (choice: AiChoice | null, consent?: AiConsent | null) => Promise<void>;
@@ -48,6 +50,7 @@ export const useAiSettings = create<AiSettingsState>()((set, get) => ({
   loaded: false,
   choice: null,
   consent: null,
+  signedIn: false,
   load: async () => {
     try {
       const raw = await storage.get(KEY);
@@ -65,6 +68,11 @@ export const useAiSettings = create<AiSettingsState>()((set, get) => ({
     set(next);
   },
 }));
+
+/** Chosen by signing in to an account (ChatGPT, OpenRouter): who the person is isn't asked again (App Store 4). */
+export function choseBySigningIn(choice: AiChoice | null): boolean {
+  return choice?.kind === 'chatgpt' || (choice?.kind === 'key' && choice.provider === 'openrouter');
+}
 
 /** A server's AI provider (`/api/info`), as people know it; null when the server doesn't say. */
 export function serverProviderName(provider: string | null | undefined): string | null {

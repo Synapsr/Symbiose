@@ -5,11 +5,11 @@ import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.BufferedReader
+import java.io.IOException
 import java.io.InputStreamReader
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
-import java.net.SocketException
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
@@ -84,10 +84,17 @@ class LoopbackAuthModule : Module() {
     while (!socket.isClosed) {
       val client: Socket = try {
         socket.accept()
-      } catch (_: SocketException) {
+      } catch (_: IOException) {
         return
       }
-      client.use { answer(it) }
+      // A browser opens connections ahead of time, says nothing on them and drops them:
+      // each has its own thread, so none holds up the redirect, and none that breaks stops the app.
+      Thread {
+        try {
+          client.use { answer(it) }
+        } catch (_: IOException) {
+        }
+      }.apply { isDaemon = true }.start()
     }
   }
 
@@ -96,23 +103,27 @@ class LoopbackAuthModule : Module() {
     val reader = BufferedReader(InputStreamReader(client.getInputStream(), Charsets.UTF_8))
     // "GET /auth/callback?code=…&state=… HTTP/1.1"
     val target = reader.readLine()?.split(" ")?.getOrNull(1) ?: ""
-    // Read the headers to the end: closing with unread bytes resets the connection before the page is read.
-    while (true) {
-      val header = reader.readLine() ?: break
-      if (header.isEmpty()) break
-    }
     val matches = target.substringBefore("?") == path
-    val body = if (matches) page else "Not found"
-    val status = if (matches) "200 OK" else "404 Not Found"
-    val bytes = body.toByteArray(Charsets.UTF_8)
-    val head = "HTTP/1.1 $status\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"
-    client.getOutputStream().apply {
-      write(head.toByteArray(Charsets.UTF_8))
-      write(bytes)
-      flush()
+    try {
+      // Read the headers to the end: closing with unread bytes resets the connection before the page is read.
+      while (true) {
+        val header = reader.readLine() ?: break
+        if (header.isEmpty()) break
+      }
+      val body = if (matches) page else "Not found"
+      val status = if (matches) "200 OK" else "404 Not Found"
+      val bytes = body.toByteArray(Charsets.UTF_8)
+      val head = "HTTP/1.1 $status\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"
+      client.getOutputStream().apply {
+        write(head.toByteArray(Charsets.UTF_8))
+        write(bytes)
+        flush()
+      }
+      client.shutdownOutput()
+    } finally {
+      // The code is in: the sign-in goes on, even when the browser left before its page.
+      if (matches) finish(target)
     }
-    client.shutdownOutput()
-    if (matches) finish(target)
   }
 
   private fun finish(target: String?) {

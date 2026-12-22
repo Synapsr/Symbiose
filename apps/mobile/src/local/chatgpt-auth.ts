@@ -42,6 +42,8 @@ interface Stored {
   /** Epoch ms. */
   expiresAt?: number;
   email?: string | null;
+  /** The first name of the account, so the app never asks for it again. */
+  name?: string | null;
 }
 
 interface TokenResponse {
@@ -86,6 +88,13 @@ const SUCCESS_PAGE = `<!doctype html><html><head><meta charset="utf-8"><meta nam
 <title>Symbiose</title><style>body{font:17px -apple-system,system-ui,sans-serif;display:grid;place-items:center;min-height:90vh;margin:0;background:#f6f4ef;color:#1d1b16;text-align:center}
 @media(prefers-color-scheme:dark){body{background:#151412;color:#f2efe8}}p{opacity:.7}</style></head>
 <body><div><h1>C’est bon&nbsp;!</h1><p>Retourne dans Symbiose. · You can go back to Symbiose.</p></div></body></html>`;
+
+/** The first name in the ID token, when the account has one. */
+function firstName(idClaims: Record<string, unknown>): string | null {
+  const given = typeof idClaims.given_name === 'string' ? idClaims.given_name.trim() : '';
+  const full = typeof idClaims.name === 'string' && !idClaims.name.includes('@') ? idClaims.name.trim() : '';
+  return (given || full.split(/\s+/)[0] || '').slice(0, 60) || null;
+}
 
 export type SignInResult = { ok: true; email: string | null } | { ok: false; reason: 'cancelled' | 'unavailable' | 'failed'; message?: string };
 
@@ -163,7 +172,7 @@ export async function signInWithChatGpt(): Promise<SignInResult> {
   const idClaims = claims(tokens.id_token);
   if (tokens.id_token && idClaims.nonce !== nonce) return { ok: false, reason: 'failed', message: 'nonce mismatch' };
   const email = typeof idClaims.email === 'string' ? idClaims.email : null;
-  await save({ ...stored, clientId, ...tokenFields(tokens, stored), email });
+  await save({ ...stored, clientId, ...tokenFields(tokens, stored), email, name: firstName(idClaims) });
   return { ok: true, email };
 }
 
@@ -232,7 +241,7 @@ export async function chatGptAccessToken(options: { fresh?: boolean } = {}): Pro
     } catch (error) {
       if (error instanceof OAuthError && (TERMINAL.has(error.code) || error.status === 401)) {
         const current = await load();
-        await save({ hostId: current.hostId, clientId: current.clientId, email: current.email });
+        await save({ hostId: current.hostId, clientId: current.clientId, email: current.email, name: current.name });
         throw reconnect();
       }
       // A network failure keeps the tokens: the next try may work.
@@ -245,9 +254,9 @@ export async function chatGptAccessToken(options: { fresh?: boolean } = {}): Pro
 }
 
 /** Whether this phone holds a ChatGPT session (it may still need a refresh). */
-export async function chatGptAccount(): Promise<{ signedIn: boolean; email: string | null }> {
+export async function chatGptAccount(): Promise<{ signedIn: boolean; email: string | null; name: string | null }> {
   const stored = await load();
-  return { signedIn: Boolean(stored.refreshToken && stored.clientId), email: stored.email ?? null };
+  return { signedIn: Boolean(stored.refreshToken && stored.clientId), email: stored.email ?? null, name: stored.name ?? null };
 }
 
 /**
@@ -274,7 +283,7 @@ export async function signOutOfChatGpt(): Promise<boolean> {
       revoked = false;
     }
   }
-  await save({ hostId: stored.hostId, clientId: stored.clientId, email: stored.email });
+  await save({ hostId: stored.hostId, clientId: stored.clientId, email: stored.email, name: stored.name });
   return revoked;
 }
 

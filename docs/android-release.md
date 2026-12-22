@@ -7,7 +7,7 @@ The app is configured for Play in `apps/mobile/app.json`:
 | | |
 | --- | --- |
 | Package | `io.synapsr.symbiose` (cannot change once uploaded) |
-| `android.versionCode` | `1`. Play refuses an upload whose `versionCode` isn't higher than every earlier one: bump it for each upload (it is independent from iOS's `buildNumber`). `versionName` comes from `expo.version`. |
+| `android.versionCode` | Play refuses an upload whose `versionCode` isn't higher than every earlier one: bump it for each upload (it is independent from iOS's `buildNumber`). `versionName` comes from `expo.version`. |
 | SDK levels | compile 37, target 36 (React Native 0.88 defaults), min 26 (Health Connect) |
 | Signing | `plugins/with-android-signing.js` signs release builds with the upload key described below, and falls back to the debug key when it isn't there |
 | Cleartext HTTP | allowed (`usesCleartextTraffic`), so a server reached as `http://192.168.x.x:3000`, the README's quick start, works as on iOS. Prefer HTTPS for anything outside the home network. |
@@ -63,12 +63,12 @@ Internal testing still needs the **App content** section filled in before the fi
 
 ### Privacy policy
 
-A public URL is required (the app requests camera, microphone and health permissions). The website has none yet: publish one (for example `symbiose.synapsr.io/privacy`) covering what is listed under *Data safety* below, the AI provider, Health Connect use, retention and deletion. Health Connect also opens "the developer's privacy policy" from its permission screen; that link currently just opens the app, which Google's Health Connect review expects to show the policy (a small follow-up for the app).
+A public URL is required (the app requests camera, microphone and health permissions): `https://symbiose.synapsr.io/privacy` (`/confidentialite` in French). Health Connect also opens "the developer's privacy policy" from its permission screen; that link currently just opens the app, which Google's Health Connect review expects to show the policy (a small follow-up for the app).
 
 ### Ads, app access, target audience
 
 - **Ads**: no.
-- **App access**: sign-in is required. Give the reviewers a test account on the server the build points to (an approved account if `SIGNUP=request`).
+- **App access**: some features need a sign-in (an AI account, or a Symbiose server). Give the reviewers a test account on a server, with its address and the way there: « J'ai un serveur Symbiose » on the first screen, not « Commencer », whose sign-in is ChatGPT's own. Sign in with it yourself just before each submission, and approve it if `SIGNUP=request`.
 - **Target audience**: 18 and over (nutrition and weight goals). Not designed for children.
 - **Content rating** (IARC questionnaire): category *Reference, news, or educational* or *Utility*; no violence, sexuality, gambling, drugs or user-to-user communication (the coach is an AI, not other users). Expected result: rated for everyone / PEGI 3.
 - **News app**: no. **Government app**: no. **Financial features**: none.
@@ -102,7 +102,7 @@ Answers for the build that points to the hosted server (a self-hosted server is 
 | Data type (Play category) | Collected | Required or optional | Purpose |
 | --- | --- | --- | --- |
 | Email address (Personal info) | Yes | Required (account) | Account management |
-| Name (Personal info) | Yes (first name) | Required | App functionality, personalization |
+| Name (Personal info) | Yes (first name) | Optional | App functionality, personalization |
 | Health info (Health and fitness) | Yes: meals and nutrition, weight, height, sex, birth year, blood pressure, heart rate variability, resting heart rate, sleep, mood, symptoms, medication and journal notes | Optional, except the meals that are the app's purpose | App functionality, personalization |
 | Fitness info (Health and fitness) | Yes: steps, active energy, workouts | Optional | App functionality, personalization |
 | Photos (Photos and videos) | Yes: meal photos | Optional (text or barcode work too) | App functionality |

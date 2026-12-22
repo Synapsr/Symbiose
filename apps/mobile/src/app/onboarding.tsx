@@ -2,7 +2,7 @@ import type { ActivityLevel, GoalsResponse, Profile, Sex } from '@symbiose/share
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { ChevronLeft, Flame, HeartPulse, Ruler, ShieldCheck, Sparkles, Watch } from 'lucide-react-native';
+import { ChevronLeft, Flame, HeartPulse, Ruler, Server, ShieldCheck, Sparkles, Watch } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -23,8 +23,8 @@ import { health, HEALTH_SCOPES, type HealthProfile } from '@/lib/health';
 import { errorMessage } from '@/lib/hooks';
 import { useApi, useSession, useSetUser, useUser } from '@/lib/session';
 import { useSettings } from '@/lib/stores';
-import { useAiSettings } from '@/local/ai-settings';
-import { CHATGPT_USAGE_URL } from '@/local/chatgpt-auth';
+import { choseBySigningIn, useAiSettings } from '@/local/ai-settings';
+import { CHATGPT_USAGE_URL, chatGptAccount } from '@/local/chatgpt-auth';
 import { useConnectChatGpt } from '@/local/use-connect-chatgpt';
 import { Radius, Space, useTheme } from '@/theme';
 
@@ -40,29 +40,44 @@ const BENEFITS = [
   { icon: HeartPulse, key: 'onb.health.b3' },
 ] as const;
 
+/** Someone else signed in, such as on a server reached from the first step: their onboarding starts where they are, with nothing of the phone's. */
 export default function Onboarding() {
+  return <Steps key={useUser().id} />;
+}
+
+function Steps() {
   const { t, locale } = useI18n();
   const { colors, elevation } = useTheme();
   const insets = useSafeAreaInsets();
   const api = useApi();
   const user = useUser();
-  const { onPhone } = useSession();
+  const { onPhone, signOut } = useSession();
   const aiChoice = useAiSettings((s) => s.choice);
+  const signedInToAi = useAiSettings((s) => s.signedIn);
   const chatgpt = useConnectChatGpt();
   const setUser = useSetUser();
   const setSettings = useSettings((s) => s.set);
   const waitingIntentions = useSettings((s) => s.waitingIntentions);
 
-  const [healthAvailable, setHealthAvailable] = useState(false);
+  // Signed in with ChatGPT or OpenRouter: the name comes from there, or stays empty. Asking for it again would be asking twice.
+  const askName = !(onPhone && (signedInToAi || choseBySigningIn(aiChoice)));
+  const [first] = useState<Step>(user.profile ? (waitingIntentions ? 'waiting' : 'goals') : onPhone && !aiChoice ? 'ai' : askName ? 'name' : 'health');
+  const [step, setStep] = useState<Step>(first);
+
+  const [healthAvailable, setHealthAvailable] = useState(first === 'health');
   useEffect(() => {
-    void health.isAvailable().then(setHealthAvailable).catch(() => setHealthAvailable(false));
+    const found = (available: boolean) => {
+      setHealthAvailable(available);
+      if (!available) setStep((current) => (current === 'health' ? 'sex' : current));
+    };
+    void health.isAvailable().then(found).catch(() => found(false));
   }, []);
   // Sex already known from the health store: no need to ask.
   const [sexFromHealth, setSexFromHealth] = useState(false);
   const [bodyFromHealth, setBodyFromHealth] = useState(false);
   const steps: Step[] = [
     ...(onPhone ? (['ai'] as const) : []),
-    'name',
+    ...(askName ? (['name'] as const) : []),
     ...(healthAvailable ? (['health'] as const) : []),
     ...(sexFromHealth ? [] : (['sex'] as const)),
     'body',
@@ -71,8 +86,6 @@ export default function Onboarding() {
     'plan',
   ];
 
-  // Goals written while waiting: back at the plan step, approved or not yet.
-  const [step, setStep] = useState<Step>(user.profile ? (waitingIntentions ? 'waiting' : 'goals') : onPhone && !aiChoice ? 'ai' : 'name');
   const [name, setName] = useState(user.profile?.name ?? user.name);
   const [sex, setSex] = useState<Sex | null>(user.profile?.sex ?? null);
   const [body, setBody] = useState<BodyValues>({
@@ -95,6 +108,7 @@ export default function Onboarding() {
     setStep(next);
   };
   const afterName = healthAvailable ? 'health' : 'sex';
+  const afterAi = askName ? 'name' : afterName;
 
   const chatgptStage = chatgpt.state.stage;
   // An AI chosen in « Paramètres avancés »: back here, on to the next step. (ChatGPT chosen here first says so.)
@@ -105,10 +119,16 @@ export default function Onboarding() {
   useEffect(
     () =>
       useAiSettings.subscribe((state, previous) => {
-        if (state.choice && !previous.choice && !chatgptBusy.current) setStep((current) => (current === 'ai' ? 'name' : current));
+        if (!state.choice || previous.choice || chatgptBusy.current) return;
+        const next = state.signedIn || choseBySigningIn(state.choice) ? afterName : 'name';
+        setStep((current) => (current === 'ai' ? next : current));
       }),
-    [],
+    [afterName],
   );
+  useEffect(() => {
+    if (askName) return;
+    void chatGptAccount().then((account) => setName((current) => current || (account.name ?? '')));
+  }, [askName]);
 
   // Health first: one permission sheet, then the profile fills itself.
   const connectHealth = useMutation({
@@ -187,7 +207,7 @@ export default function Onboarding() {
   const primary = (() => {
     switch (step) {
       case 'ai':
-        if (chatgptStage === 'connected') return { title: t('ai.welcome.ok'), onPress: () => go('name') };
+        if (chatgptStage === 'connected') return { title: t('ai.welcome.ok'), onPress: () => go(afterAi) };
         if (chatgptStage === 'notEligible') return { title: t('ai.notEligible.other'), onPress: () => router.push('/ai-setup') };
         return {
           title: chatgptStage === 'checking' ? t('ai.checking') : t('ai.chatgpt'),
@@ -235,7 +255,8 @@ export default function Onboarding() {
     }
   })();
 
-  const back = index > 0 ? () => go(steps[index - 1]!) : undefined;
+  // From the first step, back to the welcome screen: « Commencer » isn't a one-way door for someone who has a server or a backup.
+  const back = index > 0 ? () => go(steps[index - 1]!) : !user.profile && !chatgpt.busy ? () => void signOut() : undefined;
   const thinking = makePlan.isPending || (resuming && draftIdle);
 
   if (step === 'waiting' && pending) return <PendingPanel />;
@@ -353,6 +374,16 @@ export default function Onboarding() {
           </Txt>
         ) : null}
         {step !== 'sex' && !((step === 'goals' || step === 'waiting') && thinking) ? <Button {...primary} /> : null}
+        {step === 'name' ? (
+          <Button
+            title={t('common.later')}
+            variant="ghost"
+            onPress={() => {
+              setName('');
+              go(afterName);
+            }}
+          />
+        ) : null}
         {step === 'plan' ? <Button title={t('onb.plan.adjust')} variant="ghost" onPress={() => go('goals')} /> : null}
         {step === 'health' ? <Button title={t('common.later')} variant="ghost" onPress={() => go(sexFromHealth ? 'body' : 'sex')} disabled={connectHealth.isPending} /> : null}
         {step === 'ai' && chatgptStage === 'connected' ? (
@@ -361,14 +392,18 @@ export default function Onboarding() {
         {step === 'ai' && chatgptStage === 'notEligible' ? (
           <>
             <Button title={t('ai.notEligible.plans')} variant="ghost" onPress={() => void WebBrowser.openBrowserAsync('https://chatgpt.com/#pricing')} />
-            <Button title={t('ai.notEligible.without')} variant="ghost" onPress={() => go('name')} />
+            <Button title={t('ai.notEligible.without')} variant="ghost" onPress={() => go(afterAi)} />
           </>
         ) : null}
         {step === 'ai' && chatgptStage !== 'connected' && chatgptStage !== 'notEligible' ? (
-          <Row style={{ justifyContent: 'center', gap: Space.sm }}>
-            <Button title={t('ai.advanced')} variant="ghost" size="md" onPress={() => router.push('/ai-setup')} disabled={chatgpt.busy} />
-            <Button title={t('ai.later')} variant="ghost" size="md" onPress={() => go('name')} disabled={chatgpt.busy} />
-          </Row>
+          <>
+            <Row style={{ justifyContent: 'center', gap: Space.sm }}>
+              <Button title={t('ai.advanced')} variant="ghost" size="md" onPress={() => router.push('/ai-setup')} disabled={chatgpt.busy} />
+              <Button title={t('ai.later')} variant="ghost" size="md" onPress={() => go(afterAi)} disabled={chatgpt.busy} />
+            </Row>
+            {/* An account on a server isn't a ChatGPT account: the way there, for who came here with one. */}
+            <Button title={t('welcome.haveServer')} variant="ghost" size="md" icon={<Server size={15} color={colors.text2} />} onPress={() => router.push('/server')} disabled={chatgpt.busy} />
+          </>
         ) : null}
       </View>
     </KeyboardAvoiding>
@@ -415,7 +450,7 @@ function AiStep({ stage }: { stage: ReturnType<typeof useConnectChatGpt>['state'
       </Reveal>
       {stage === 'failed' || stage === 'unavailable' ? (
         <Txt variant="caption" tone="warning">
-          {stage === 'unavailable' ? t('ai.unavailable') : t('ai.failed')}
+          {stage === 'unavailable' ? t('ai.unavailable') : t('ai.failedChatgpt')}
         </Txt>
       ) : null}
     </View>

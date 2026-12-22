@@ -8,10 +8,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Dot, Field, IconButton, Pressy, Reveal, Row, Txt } from '@/components/ui';
 import { KeyboardAvoiding } from '@/components/ui/keyboard-avoiding';
 import { useI18n } from '@/i18n';
-import { ApiError, authenticate, createApi, getServerInfo, normalizeServerUrl } from '@/lib/api';
+import { ApiError, authenticate, createApi, getServerInfo } from '@/lib/api';
 import { haptics } from '@/lib/haptics';
 import { dismiss } from '@/lib/nav';
 import { clearOutbox } from '@/lib/outbox';
+import { findServer } from '@/lib/server-address';
 import { useSession } from '@/lib/session';
 import { useScannedServer, useSettings, useToast } from '@/lib/stores';
 import { serverProviderName } from '@/local/ai-settings';
@@ -21,7 +22,7 @@ import { Space, useTheme } from '@/theme';
 /** The account as the server has it now (with the profile and plan just restored). */
 const getMe = (url: string, token: string) => createApi(url, token).me();
 
-type ServerState = { status: 'idle' | 'checking' | 'error' } | { status: 'ok'; info: ServerInfo };
+type ServerState = { status: 'idle' | 'checking' | 'error' } | { status: 'ok'; url: string; info: ServerInfo };
 
 // A development build can come with a server filled in (EXPO_PUBLIC_SERVER_URL); the web build talks to the local one.
 const DEFAULT_SERVER = process.env.EXPO_PUBLIC_SERVER_URL ?? (Platform.OS === 'web' ? 'http://localhost:3000' : '');
@@ -40,7 +41,7 @@ export default function ServerScreen() {
   const moving = useLocalSearchParams<{ move?: string }>().move === '1';
 
   const [server, setServer] = useState(DEFAULT_SERVER);
-  const [probe, setProbe] = useState<{ url: string; info: ServerInfo | null } | null>(null);
+  const [probe, setProbe] = useState<{ typed: string; found: { url: string; info: ServerInfo } | null } | null>(null);
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -59,35 +60,35 @@ export default function ServerScreen() {
   );
 
   // Probe the server as the address is typed.
-  const url = normalizeServerUrl(server);
+  const typed = server.trim();
   useEffect(() => {
-    if (url.length < 10) return;
+    if (typed.length < 3) return;
     let cancelled = false;
     const timer = setTimeout(() => {
-      getServerInfo(url)
-        .then((info) => {
-          if (cancelled) return;
-          setProbe({ url, info: info.name === 'symbiose' ? info : null });
-          if (info.name === 'symbiose') setMode(info.hasUsers ? 'login' : 'register');
-        })
-        .catch(() => !cancelled && setProbe({ url, info: null }));
+      void findServer(typed, async (url) => {
+        const info = await getServerInfo(url);
+        return info.name === 'symbiose' ? info : null;
+      }).then((found) => {
+        if (cancelled) return;
+        setProbe({ typed, found });
+        if (found) setMode(found.info.hasUsers ? 'login' : 'register');
+      });
     }, 450);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [url]);
+  }, [typed]);
 
+  // What the probe found at the address as it is typed now; undefined until it has answered.
+  const found = probe && probe.typed === typed ? probe.found : undefined;
   const serverState: ServerState =
-    url.length < 10
-      ? { status: 'idle' }
-      : probe?.url !== url
-        ? { status: 'checking' }
-        : probe.info
-          ? { status: 'ok', info: probe.info }
-          : { status: 'error' };
+    typed.length < 3 ? { status: 'idle' } : found === undefined ? { status: 'checking' } : found ? { status: 'ok', url: found.url, info: found.info } : { status: 'error' };
 
   const submit = async () => {
+    if (serverState.status !== 'ok') return;
+    // The address that answered, not the one typed: the sign-in is only good there.
+    const { url } = serverState;
     setError(null);
     setBusy(true);
     try {
@@ -106,10 +107,16 @@ export default function ServerScreen() {
       haptics.success();
       // The notice above was read before signing in.
       useSettings.getState().set({ aiNoticeFor: url });
+      // Leave this screen first: signing in changes what is under it (the welcome screen or this phone's onboarding
+      // give way to the app), and it would stay on top, empty, as if the sign-in had failed.
+      if (router.canGoBack()) router.back();
       await signIn({ serverUrl: url, token: res.token }, res.user);
     } catch (e) {
       haptics.warning();
       if (e instanceof ApiError && e.code === 'signup_closed') setError(t('welcome.signupClosed'));
+      else if (e instanceof ApiError && e.code === 'invalid_credentials') setError(t('welcome.wrongCredentials'));
+      else if (e instanceof ApiError && e.code === 'email_taken') setError(t('welcome.emailTaken'));
+      else if (e instanceof ApiError && e.code === 'rate_limited') setError(t('welcome.tooManyTries'));
       else if (e instanceof ApiError && e.code === 'email_reserved') setError(t('admin.emailReserved'));
       else setError(e instanceof ApiError ? (e.status === 0 ? t('common.offline') : e.message) : t('common.error'));
     } finally {
