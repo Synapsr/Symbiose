@@ -2,7 +2,7 @@ import type { ActivityLevel, GoalsResponse, Profile, Sex } from '@symbiose/share
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { ChevronLeft, Flame, HeartPulse, Ruler, ShieldCheck, Sparkles, Watch } from 'lucide-react-native';
+import { ChevronLeft, Flame, HeartPulse, Ruler, Server, ShieldCheck, Sparkles, Watch } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -391,10 +391,14 @@ export default function Onboarding() {
           </>
         ) : null}
         {step === 'ai' && chatgptStage !== 'connected' && chatgptStage !== 'notEligible' ? (
-          <Row style={{ justifyContent: 'center', gap: Space.sm }}>
-            <Button title={t('ai.advanced')} variant="ghost" size="md" onPress={() => router.push('/ai-setup')} disabled={chatgpt.busy} />
-            <Button title={t('ai.later')} variant="ghost" size="md" onPress={() => go(afterAi)} disabled={chatgpt.busy} />
-          </Row>
+          <>
+            <Row style={{ justifyContent: 'center', gap: Space.sm }}>
+              <Button title={t('ai.advanced')} variant="ghost" size="md" onPress={() => router.push('/ai-setup')} disabled={chatgpt.busy} />
+              <Button title={t('ai.later')} variant="ghost" size="md" onPress={() => go(afterAi)} disabled={chatgpt.busy} />
+            </Row>
+            {/* An account on a server isn't a ChatGPT account: the way there, for who came here with one. */}
+            <Button title={t('welcome.haveServer')} variant="ghost" size="md" icon={<Server size={15} color={colors.text2} />} onPress={() => router.push('/server')} disabled={chatgpt.busy} />
+          </>
         ) : null}
       </View>
     </KeyboardAvoiding>
@@ -441,7 +445,7 @@ function AiStep({ stage }: { stage: ReturnType<typeof useConnectChatGpt>['state'
       </Reveal>
       {stage === 'failed' || stage === 'unavailable' ? (
         <Txt variant="caption" tone="warning">
-          {stage === 'unavailable' ? t('ai.unavailable') : t('ai.failed')}
+          {stage === 'unavailable' ? t('ai.unavailable') : t('ai.failedChatgpt')}
         </Txt>
       ) : null}
     </View>

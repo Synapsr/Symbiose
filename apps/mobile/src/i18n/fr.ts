@@ -1096,6 +1096,7 @@ export const fr = {
   'ai.connecting': 'Connexion à ChatGPT…',
   'ai.checking': 'Vérification de ton abonnement…',
   'ai.failed': 'La connexion n’a pas abouti. Réessaie.',
+  'ai.failedChatgpt': 'La connexion à ChatGPT n’a pas abouti. Il faut un compte ChatGPT : réessaie, ou touche « Plus tard ».',
   'ai.unavailable': 'La connexion à ChatGPT n’est pas disponible dans cette version de l’app.',
   'ai.welcome.title': 'Tu utilises ton abonnement ChatGPT',
   'ai.welcome.body': 'Symbiose s’appuie sur ton abonnement ChatGPT, sans frais en plus. Tu choisis ce que Symbiose peut en utiliser dans les réglages de ChatGPT.',

@@ -1081,6 +1081,7 @@ export const en: Record<TranslationKey, string> = {
   'ai.connecting': 'Connecting to ChatGPT…',
   'ai.checking': 'Checking your plan…',
   'ai.failed': 'That didn’t go through. Try again.',
+  'ai.failedChatgpt': 'Signing in to ChatGPT didn’t go through. It takes a ChatGPT account: try again, or tap “Later”.',
   'ai.unavailable': 'Connecting to ChatGPT isn’t available in this version of the app.',
   'ai.welcome.title': 'You’re using your ChatGPT plan',
   'ai.welcome.body': 'Symbiose runs on your ChatGPT plan, at no extra cost. You choose what Symbiose may use of it in ChatGPT’s settings.',
