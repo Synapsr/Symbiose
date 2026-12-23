@@ -143,9 +143,7 @@ export default function ServerScreen() {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingTop: insets.top + Space.lg, paddingBottom: insets.bottom + Space.xxl, paddingHorizontal: Space.xxl, gap: Space.xxl, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
-        {router.canGoBack() ? (
-          <IconButton label={t('common.back')} icon={<ChevronLeft size={22} color={colors.text} />} onPress={() => router.back()} style={{ marginLeft: -Space.sm, marginBottom: -Space.md }} />
-        ) : null}
+        <IconButton label={t('common.back')} icon={<ChevronLeft size={22} color={colors.text} />} onPress={dismiss} style={{ marginLeft: -Space.sm, marginBottom: -Space.md }} />
         <View style={{ gap: Space.md }}>
           <Reveal index={0}>
             <Txt variant="title">{t('server.title')}</Txt>
